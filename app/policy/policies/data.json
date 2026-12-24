@@ -1,0 +1,29 @@
+{
+  "cipher_config": {
+    "revision": "approved-r1",
+    "runtime_actions": [
+      "CREATE_DRAFT",
+      "UPDATE_DRAFT",
+      "SUBMIT_GRIEVANCE",
+      "READ_CASE",
+      "SEARCH_HISTORY",
+      "READ_IDENTITY",
+      "READ_EVIDENCE",
+      "LINK_INCIDENT",
+      "ASSIGN_DEPARTMENT",
+      "CREATE_WORK_ORDER",
+      "SEND_UPDATE",
+      "ESCALATE",
+      "RECORD_RESOLUTION",
+      "AUTO_CLOSE",
+      "HUMAN_CLOSE",
+      "REOPEN_DISPUTE"
+    ],
+    "allowed_channels": [
+      "portal",
+      "whatsapp",
+      "sms",
+      "email"
+    ]
+  }
+}
