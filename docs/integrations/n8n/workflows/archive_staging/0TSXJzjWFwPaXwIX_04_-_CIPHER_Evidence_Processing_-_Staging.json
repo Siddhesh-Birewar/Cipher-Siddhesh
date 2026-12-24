@@ -1,0 +1,508 @@
+{
+  "id": "0TSXJzjWFwPaXwIX",
+  "name": "04 - CIPHER Evidence Processing - Staging",
+  "active_before_retirement": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "c3629bce-7f34-42be-aff1-468a10375e43",
+      "name": "01 - Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET./api/v1/n8n/evidence/pending.`).digest('hex');\nreturn [{ json: { ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "c58bab1b-7397-429d-bd58-d36cffeaebe5",
+      "name": "02 - Sign Fetch Pending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8011/api/v1/n8n/evidence/pending",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8eb98e16-c03f-4218-8d85-1da1298ef7b7",
+      "name": "03 - Fetch Pending Evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first()?.json ?? {};\nconst jobs = Array.isArray(res.jobs) ? res.jobs : [];\nif (jobs.length === 0) return [];\nreturn jobs\n  .filter(j => j && typeof j.evidence_id === 'string' && j.evidence_id.startsWith('ev-'))\n  .map(j => ({ json: j }));"
+      },
+      "id": "10a7a729-0711-4293-8ac6-69c691dd785a",
+      "name": "04 - Validate and Split Extraction Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b4918daa-5172-4438-8127-d0007958c26e",
+      "name": "05 - Process Jobs Sequentially",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        864,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst job = $input.first().json;\nconst path = `/api/v1/n8n/evidence/${job.evidence_id}/extract`;\nconst rawBody = JSON.stringify({ run_inline: true });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${rawBody}`).digest('hex');\nreturn [{ json: { ...job, extract_path: path, rawBody, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "6362bc7d-8ae4-4de6-b474-2de16f91c55f",
+      "name": "06 - Sign Enqueue Extraction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.extract_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "dcc8e867-3d87-49ba-a1c2-0f5507a84816",
+      "name": "07 - Enqueue Extraction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst d = $input.first().json;\nconst path = `/api/v1/n8n/evidence/${d.evidence_id}/extraction`;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET.${path}.`).digest('hex');\nreturn [{ json: { ...d, status_path: path, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "6c30a0d6-b9f2-4871-9627-f04d46eaeade",
+      "name": "08 - Sign Check Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'http://127.0.0.1:8011' + $json.status_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "88ff07dd-4fe3-459d-8d39-7f0cb5f8d727",
+      "name": "09 - Check Extraction Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1744,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "st-ext",
+                    "leftValue": "={{ $json.processing_status }}",
+                    "rightValue": "EXTRACTED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "extracted"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "st-rev",
+                    "leftValue": "={{ $json.processing_status }}",
+                    "rightValue": "NEEDS_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "needs_review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "st-fail",
+                    "leftValue": "={{ $json.processing_status }}",
+                    "rightValue": "FAILED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "bea34150-718a-496c-96ad-bb8b712cc8f2",
+      "name": "10 - Route Completed / Needs Review / Failed",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1968,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const st = $input.first().json;\nreturn [{\n  json: {\n    extraction_id: st.extraction_id,\n    evidence_id: st.evidence_id,\n    processing_status: st.processing_status,\n    engine_name: st.engine_name,\n    detected_language: st.detected_language,\n    ocr_confidence: st.ocr_confidence,\n    text_length: (st.extracted_text || '').length,\n    extracted_text_untrusted: true\n  }\n}];"
+      },
+      "id": "c49e5e7b-764a-4538-b67f-71acdb393efa",
+      "name": "11 - Record Processing Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first()?.json ?? {};\nconst evId = item.evidence_id || '';\nconst errMsg = (item.error && item.error.message) ? String(item.error.message) : 'Extraction workflow step failed';\nif (!evId) return [{ json: { failed: true, error: errMsg } }];\nconst path = `/api/v1/n8n/evidence/${evId}/extraction-failure`;\nconst rawBody = JSON.stringify({ error_code: 'N8N_EXTRACTION_ORCHESTRATION_FAILED', error_message: errMsg.slice(0, 400) });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${rawBody}`).digest('hex');\ntry {\n  await this.helpers.httpRequest({\n    method: 'POST',\n    url: `http://127.0.0.1:8011${path}`,\n    headers: {\n      'X-N8N-Service-Token': $env.CIPHER_N8N_SERVICE_TOKEN || '',\n      'X-N8N-Timestamp': ts,\n      'X-N8N-Signature': `sha256=${sig}`,\n      'Content-Type': 'application/json'\n    },\n    body: rawBody\n  });\n} catch (e) {}\nreturn [{ json: { failed: true, evidence_id: evId, error: errMsg.slice(0, 200) } }];"
+      },
+      "id": "5c417e62-03a3-4673-84b3-3e17ebe07dbe",
+      "name": "12 - Handle Controlled Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        304
+      ]
+    }
+  ],
+  "connections": {
+    "01 - Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Sign Fetch Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Sign Fetch Pending": {
+      "main": [
+        [
+          {
+            "node": "03 - Fetch Pending Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Fetch Pending Evidence": {
+      "main": [
+        [
+          {
+            "node": "04 - Validate and Split Extraction Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Validate and Split Extraction Jobs": {
+      "main": [
+        [
+          {
+            "node": "05 - Process Jobs Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Process Jobs Sequentially": {
+      "main": [
+        [],
+        [
+          {
+            "node": "06 - Sign Enqueue Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Sign Enqueue Extraction": {
+      "main": [
+        [
+          {
+            "node": "07 - Enqueue Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 - Enqueue Extraction": {
+      "main": [
+        [
+          {
+            "node": "08 - Sign Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 - Sign Check Status": {
+      "main": [
+        [
+          {
+            "node": "09 - Check Extraction Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 - Check Extraction Status": {
+      "main": [
+        [
+          {
+            "node": "10 - Route Completed / Needs Review / Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 - Route Completed / Needs Review / Failed": {
+      "main": [
+        [
+          {
+            "node": "11 - Record Processing Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "11 - Record Processing Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "11 - Record Processing Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Record Processing Result": {
+      "main": [
+        [
+          {
+            "node": "05 - Process Jobs Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Handle Controlled Failure": {
+      "main": [
+        [
+          {
+            "node": "05 - Process Jobs Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Xc7o10qlwTiVvMGt",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

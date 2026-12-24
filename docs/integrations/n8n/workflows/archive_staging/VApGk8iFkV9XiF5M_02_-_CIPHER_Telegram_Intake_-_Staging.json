@@ -1,0 +1,973 @@
+{
+  "id": "VApGk8iFkV9XiF5M",
+  "name": "02 - CIPHER Telegram Intake - Staging",
+  "active_before_retirement": true,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "27472137-36e6-4584-88a6-bac24d358438",
+      "name": "01 - Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        256
+      ],
+      "webhookId": "fbfc5ab9-2078-48af-983a-4be3a0d91a01"
+    },
+    {
+      "parameters": {
+        "jsCode": "const upd = $input.first()?.json ?? {};\nconst msg = upd.message || upd.edited_message || upd.channel_post || {};\nconst chat = msg.chat || {};\nconst from = msg.from || {};\nconst botId = \"9020046829\";\nconst updateId = upd.update_id !== undefined ? String(upd.update_id) : \"\";\nconst chatId = chat.id !== undefined ? String(chat.id) : \"\";\nconst userId = from.id !== undefined ? String(from.id) : null;\nconst isPrivate = chat.type === \"private\";\nconst isBot = Boolean(from.is_bot);\n\nconst rawText = typeof msg.text === \"string\"\n  ? msg.text\n  : (typeof msg.caption === \"string\" ? msg.caption : \"\");\n\nlet command = \"\";\nif (typeof msg.text === \"string\") {\n  const trimmed = msg.text.trim();\n  if (/^\\/start(@[A-Za-z0-9_]+)?(\\s|$)/i.test(trimmed)) command = \"/start\";\n  else if (/^\\/help(@[A-Za-z0-9_]+)?(\\s|$)/i.test(trimmed)) command = \"/help\";\n}\n\nconst langCode = String(from.language_code || \"\").toLowerCase().split(\"-\")[0];\nconst langMap = {\n  en: \"English\",\n  hi: \"Hindi\",\n  mr: \"Marathi\",\n  ta: \"Tamil\",\n  te: \"Telugu\",\n  gu: \"Gujarati\",\n  ml: \"Malayalam\",\n  bn: \"Bengali\",\n  ur: \"Urdu\",\n  pa: \"Punjabi\",\n  kn: \"Kannada\"\n};\nconst citizenLanguage = langMap[langCode] || \"English\";\n\nlet inputType = \"text\";\nlet hasAttachments = false;\nlet fileId = \"\";\nlet fileName = \"\";\nlet mimeType = \"application/octet-stream\";\n\nif (Array.isArray(msg.photo) && msg.photo.length > 0) {\n  inputType = \"image\";\n  hasAttachments = true;\n  fileId = msg.photo[msg.photo.length - 1].file_id || \"\";\n  fileName = `tg_photo_${updateId || Date.now()}.jpg`;\n  mimeType = \"image/jpeg\";\n} else if (msg.document && msg.document.file_id) {\n  inputType = \"document\";\n  hasAttachments = true;\n  fileId = msg.document.file_id;\n  fileName = msg.document.file_name || `tg_doc_${updateId || Date.now()}.pdf`;\n  mimeType = msg.document.mime_type || \"application/pdf\";\n} else if (msg.voice && msg.voice.file_id) {\n  inputType = \"voice\";\n  hasAttachments = true;\n  fileId = msg.voice.file_id;\n  fileName = `tg_voice_${updateId || Date.now()}.ogg`;\n  mimeType = msg.voice.mime_type || \"audio/ogg\";\n} else if (msg.audio && msg.audio.file_id) {\n  inputType = \"audio\";\n  hasAttachments = true;\n  fileId = msg.audio.file_id;\n  fileName = msg.audio.file_name || `tg_audio_${updateId || Date.now()}.mp3`;\n  mimeType = msg.audio.mime_type || \"audio/mpeg\";\n} else if (msg.video && msg.video.file_id) {\n  inputType = \"video\";\n  hasAttachments = true;\n  fileId = msg.video.file_id;\n  fileName = msg.video.file_name || `tg_video_${updateId || Date.now()}.mp4`;\n  mimeType = msg.video.mime_type || \"video/mp4\";\n}\n\nconst submittedAt = msg.date ? new Date(msg.date * 1000).toISOString() : new Date().toISOString();\n\nreturn [{\n  json: {\n    event_id: `tg-${botId}-${updateId}`,\n    channel: \"telegram\",\n    external_account_id: botId,\n    external_message_id: updateId,\n    external_user_id: userId,\n    external_chat_id: chatId,\n    chat_id: chatId,\n    citizen_language: citizenLanguage,\n    citizen_message: rawText,\n    input_type: inputType,\n    has_attachments: hasAttachments,\n    file_id: fileId,\n    file_name: fileName,\n    mime_type: mimeType,\n    submitted_at: submittedAt,\n    is_private_chat: isPrivate,\n    is_bot: isBot,\n    command\n  }\n}];"
+      },
+      "id": "925aebf5-9d48-4c5a-8742-32f7ee7a892e",
+      "name": "02 - Normalize Telegram Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-03-private",
+              "leftValue": "={{ $json.is_private_chat === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e2182f72-3532-40b3-98e9-cb7570e9466d",
+      "name": "03 - Is Private Chat?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-04-notbot",
+              "leftValue": "={{ $json.is_bot === false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "09c0e61c-1058-419e-82df-fbbeb7452e15",
+      "name": "04 - Ignore Bot Messages",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cmd-start",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cmd-help",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "1f23bb09-a2c5-46c9-867d-4e8fe1136cf9",
+      "name": "05 - Detect Telegram Command",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "Welcome to CIPHER. You can describe your grievance here in your preferred supported language. Our assistant will guide you through the information required.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bddfbbb4-f811-4b5f-bcba-2e3a4638f49e",
+      "name": "06 - Handle Start",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "588ea270-0725-49e7-a196-3b7098ea447f"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "You can send your complaint as text or a supported attachment. Please explain what happened, where it happened and any relevant details.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2528cf26-4df5-4b4c-b502-6fb0887a859f",
+      "name": "07 - Handle Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "c97d222b-bb1f-4d31-ad57-ff1f0361da2c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-08-hasatt",
+              "leftValue": "={{ $json.has_attachments === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5207b9a-93e7-4187-af4a-38a52941698d",
+      "name": "08 - Is Attachment Present?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/cipher-staging-intake",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ event_id: $json.event_id, channel: $json.channel, external_account_id: $json.external_account_id, external_message_id: $json.external_message_id, external_user_id: $json.external_user_id, external_chat_id: $json.external_chat_id, citizen_language: $json.citizen_language, citizen_message: $json.citizen_message, input_type: $json.input_type, has_attachments: false, submitted_at: $json.submitted_at }) }}",
+        "options": {}
+      },
+      "id": "55afda5a-f9a2-4c63-8366-88b7ee348d68",
+      "name": "09 - Process Text Through CIPHER",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        528
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-10-validresp",
+              "leftValue": "={{ $json.duplicate !== true && typeof $json.permitted_citizen_response === 'string' && $json.permitted_citizen_response.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ba2a7c74-8ada-4cbe-b178-e1c884329754",
+      "name": "10 - Is Validated Response Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1664,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst norm = $('02 - Normalize Telegram Update').first().json;\nconst payload = {\n  event_id: norm.event_id,\n  channel: 'telegram',\n  external_account_id: norm.external_account_id,\n  external_message_id: norm.external_message_id,\n  external_user_id: norm.external_user_id,\n  external_chat_id: norm.external_chat_id,\n  citizen_language: norm.citizen_language,\n  citizen_message: norm.citizen_message,\n  input_type: norm.input_type,\n  has_attachments: true,\n  submitted_at: norm.submitted_at,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: $execution.id\n};\nconst rawBody = JSON.stringify(payload);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST./api/v1/n8n/intake/ingest.${rawBody}`).digest('hex');\nreturn [{ json: { rawBody, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "60a7a8c0-47f4-42bd-92fc-11a7c4341d11",
+      "name": "11 - Prepare Media Ingest Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "37f02a84-a6bb-4cdf-8e7c-82db19e7caf3",
+      "name": "12 - Persist Media Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1648,
+        288
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-12b-dupmedia",
+              "leftValue": "={{ $json.duplicate === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "de7b3e5d-5cec-44b7-8c6f-dc37aa2f9ece",
+      "name": "12b - IF Duplicate Media Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1888,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('02 - Normalize Telegram Update').first().json.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "7a9e1362-c22a-4fe8-ac48-1e84adbd4553",
+      "name": "13 - Download Telegram File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2128,
+        288
+      ],
+      "webhookId": "6ad872d3-602c-4de8-8739-6c01c2acd95f",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst norm = $('02 - Normalize Telegram Update').first().json;\nconst ing = $('12 - Persist Media Message').first().json;\nconst binBuf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst boundary = '----CipherBoundary' + crypto.randomBytes(8).toString('hex');\nconst parts = [];\nconst addField = (name, val) => {\n  parts.push(Buffer.from(`--${boundary}\\r\\nContent-Disposition: form-data; name=\"${name}\"\\r\\n\\r\\n${val}\\r\\n`, 'utf8'));\n};\naddField('channel', 'telegram');\naddField('external_account_id', norm.external_account_id);\naddField('conversation_id', ing.conversation_id);\naddField('draft_id', ing.draft_id);\naddField('message_id', ing.message_id);\nparts.push(Buffer.from(`--${boundary}\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"${norm.file_name}\"\\r\\nContent-Type: ${norm.mime_type}\\r\\n\\r\\n`, 'utf8'));\nparts.push(binBuf);\nparts.push(Buffer.from(`\\r\\n--${boundary}--\\r\\n`, 'utf8'));\nconst bodyBuf = Buffer.concat(parts);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst canonical = Buffer.concat([Buffer.from(`${ts}.POST./api/v1/n8n/evidence.`, 'utf8'), bodyBuf]);\nconst sig = crypto.createHmac('sha256', secret).update(canonical).digest('hex');\nconst res = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://127.0.0.1:8011/api/v1/n8n/evidence',\n  headers: {\n    'X-N8N-Service-Token': $env.CIPHER_N8N_SERVICE_TOKEN || '',\n    'X-N8N-Timestamp': ts,\n    'X-N8N-Signature': `sha256=${sig}`,\n    'Content-Type': `multipart/form-data; boundary=${boundary}`\n  },\n  body: bodyBuf,\n  json: true\n});\nreturn [{ json: res }];"
+      },
+      "id": "05d4a5d0-7fff-4b88-a61a-0dc27361ada6",
+      "name": "14 - Upload Evidence to FastAPI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        288
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-15-hascaption",
+              "leftValue": "={{ $('02 - Normalize Telegram Update').first().json.citizen_message.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4f89eee5-391c-4c49-a336-fe04fb2f4d4e",
+      "name": "15 - Has Text Caption?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst norm = $('02 - Normalize Telegram Update').first().json;\nconst ing = $('12 - Persist Media Message').first().json;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET./api/v1/n8n/conversations/context.`).digest('hex');\nreturn [{ json: { conversation_id: ing.conversation_id, channel: 'telegram', external_account_id: norm.external_account_id, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "8f64cbe1-e262-4d30-a778-46ce61313790",
+      "name": "15b - Sign Caption Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8011/api/v1/n8n/conversations/context",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "conversation_id",
+              "value": "={{ $json.conversation_id }}"
+            },
+            {
+              "name": "channel",
+              "value": "={{ $json.channel }}"
+            },
+            {
+              "name": "external_account_id",
+              "value": "={{ $json.external_account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "41c32a61-6d2a-4e92-9c0b-60491bee92f6",
+      "name": "15c - Retrieve Caption Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3056,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $input.first().json;\nconst ing = $('12 - Persist Media Message').first().json;\nconst norm = $('02 - Normalize Telegram Update').first().json;\nreturn [{ json: {\n  workflowState: 'PROCESSING',\n  event_id: norm.event_id,\n  message_id: ing.message_id,\n  conversation_id: ctx.conversation_id,\n  draft_id: ctx.draft_id,\n  input_channel: 'telegram',\n  citizen_language: ctx.citizen_language,\n  citizen_message: norm.citizen_message,\n  previous_messages: ctx.messages || [],\n  already_asked_fields: ctx.asked_fields || [],\n  required_fields: ctx.required_fields || [],\n  evidence_metadata: ctx.evidence || [],\n  submitted_at: norm.submitted_at\n} }];"
+      },
+      "id": "e342adb9-6607-40d4-bd5b-6c068ff6bed9",
+      "name": "15d - Prepare Caption AI Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3280,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7DpqDH9ickxCQH5I",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "57f48bf6-6f6a-4c67-a1aa-88f7e0ea3fcf",
+      "name": "15e - Execute Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        3504,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst aiOut = $input.first().json;\nconst prep = $('15d - Prepare Caption AI Input').first().json;\nif (!aiOut || aiOut.processing_status !== 'STRUCTURED' || !aiOut.structured_grievance || typeof aiOut.structured_grievance.citizen_response !== 'string') {\n  throw new Error('INVALID_OUTPUT: missing structured_grievance');\n}\nconst sg = aiOut.structured_grievance;\nconst rawExtracted = sg.extracted_fields || {};\nconst flatExtracted = {};\nfor (const [k, v] of Object.entries(rawExtracted)) {\n  if (v === null || v === undefined) flatExtracted[k] = null;\n  else if (Array.isArray(v)) flatExtracted[k] = v.length > 0 ? v.join(', ') : null;\n  else { const s = String(v).trim(); flatExtracted[k] = s.length > 0 ? s : null; }\n}\nconst followUp = (sg.follow_up && sg.follow_up.field_key && sg.follow_up.question)\n  ? { field_key: String(sg.follow_up.field_key), question_text: String(sg.follow_up.question) }\n  : null;\nconst body = {\n  event_id: `ai-${$execution.id}`,\n  message_id: prep.message_id,\n  conversation_id: prep.conversation_id,\n  draft_id: prep.draft_id,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: $execution.id,\n  ai_provider: aiOut.provider || 'SARVAM',\n  ai_model: aiOut.actual_model || 'sarvam-105b-conversations',\n  prompt_version: 'v1',\n  structured_grievance: flatExtracted,\n  citizen_response: sg.citizen_response,\n  follow_up: followUp,\n  missing_fields: Array.isArray(sg.missing_fields) ? sg.missing_fields : [],\n  uncertainty_notes: Array.isArray(sg.uncertainty_notes) ? sg.uncertainty_notes : [],\n  review_required: sg.review_required !== false,\n  usage: aiOut.usage || {}\n};\nconst rawBody = JSON.stringify(body);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST./api/v1/n8n/intake/ai-result.${rawBody}`).digest('hex');\nreturn [{ json: { rawBody, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "a1585c41-ba5c-4fea-a9b0-8790350175cc",
+      "name": "15f - Sign Caption AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3728,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ai-result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "c96d0c94-7a96-4a3c-9d5b-f238d478e033",
+      "name": "15g - Persist Caption AI Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3936,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').first().json.chat_id }}",
+        "text": "={{ $json.permitted_citizen_response }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "954000c2-5995-4508-aca1-9c1ef59c173b",
+      "name": "16 - Send Telegram Response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4208,
+        448
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "118bb768-45ca-4760-bd9c-db6a44792745"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').first().json.chat_id }}",
+        "text": "Your attachment has been securely received and stored with your grievance draft. Automated extraction is pending; please also send a brief text description if you haven't already.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3dfa0c0e-b3c2-4190-aceb-0d87dd201b5b",
+      "name": "17 - Media-Only Acknowledgment",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2848,
+        384
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "60411ec8-0fb0-4eaa-b3be-68f6419b2fca"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').first().json.chat_id }}",
+        "text": "We could not process your message right now. Your submission has been noted; please try again shortly.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dc580ec1-a468-45d5-aaec-d84110499ced",
+      "name": "18 - Handle Controlled Failure",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        720
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "e337ba2d-d886-4618-8ced-023bc2a055eb"
+    }
+  ],
+  "connections": {
+    "01 - Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Normalize Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Normalize Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "03 - Is Private Chat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Is Private Chat?": {
+      "main": [
+        [
+          {
+            "node": "04 - Ignore Bot Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Ignore Bot Messages": {
+      "main": [
+        [
+          {
+            "node": "05 - Detect Telegram Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Detect Telegram Command": {
+      "main": [
+        [
+          {
+            "node": "06 - Handle Start",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "07 - Handle Help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "08 - Is Attachment Present?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 - Is Attachment Present?": {
+      "main": [
+        [
+          {
+            "node": "11 - Prepare Media Ingest Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "09 - Process Text Through CIPHER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 - Process Text Through CIPHER": {
+      "main": [
+        [
+          {
+            "node": "10 - Is Validated Response Available?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 - Is Validated Response Available?": {
+      "main": [
+        [
+          {
+            "node": "16 - Send Telegram Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Prepare Media Ingest Payload": {
+      "main": [
+        [
+          {
+            "node": "12 - Persist Media Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Persist Media Message": {
+      "main": [
+        [
+          {
+            "node": "12b - IF Duplicate Media Update?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12b - IF Duplicate Media Update?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "13 - Download Telegram File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 - Download Telegram File": {
+      "main": [
+        [
+          {
+            "node": "14 - Upload Evidence to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 - Upload Evidence to FastAPI": {
+      "main": [
+        [
+          {
+            "node": "15 - Has Text Caption?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15 - Has Text Caption?": {
+      "main": [
+        [
+          {
+            "node": "15b - Sign Caption Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "17 - Media-Only Acknowledgment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15b - Sign Caption Context": {
+      "main": [
+        [
+          {
+            "node": "15c - Retrieve Caption Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15c - Retrieve Caption Context": {
+      "main": [
+        [
+          {
+            "node": "15d - Prepare Caption AI Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15d - Prepare Caption AI Input": {
+      "main": [
+        [
+          {
+            "node": "15e - Execute Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15e - Execute Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "15f - Sign Caption AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15f - Sign Caption AI Result": {
+      "main": [
+        [
+          {
+            "node": "15g - Persist Caption AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15g - Persist Caption AI Result": {
+      "main": [
+        [
+          {
+            "node": "16 - Send Telegram Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Xc7o10qlwTiVvMGt",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

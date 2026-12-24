@@ -1,0 +1,108 @@
+{
+  "id": "iaE1y8Rfa2KsGQxx",
+  "name": "06 - CIPHER Failure Management",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "n06-err",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "n06-sched",
+      "name": "Schedule Retry Poll (Every 2 Min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.processing_failures (failure_id, operation_type, source_channel, source_record_ref, workflow_id, execution_id, failure_category, error_code, sanitized_message, retryable, state, attempt_count, max_attempts, idempotency_key, first_failure_at, last_failure_at, created_at, updated_at) VALUES (gen_random_uuid()::text, 'workflow_execution', 'n8n', $1, $2, $3, 'TRANSIENT', 'N8N_WORKFLOW_ERROR', $4, true, 'RETRY_SCHEDULED', 0, 3, $5, NOW(), NOW(), NOW(), NOW()) ON CONFLICT (idempotency_key) DO NOTHING;",
+        "options": {
+          "queryReplacement": "={{ [String($json.execution?.id || 'unknown'), String($json.workflow?.name || 'unknown'), String($json.execution?.id || ''), String($json.execution?.error?.message || 'Workflow error').slice(0, 300), 'n8n:' + String($json.execution?.id || 'unknown')] }}"
+        }
+      },
+      "id": "n06-rep",
+      "name": "Record Sanitized Failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        464,
+        208
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_due_failure('n8n-local');",
+        "options": {}
+      },
+      "id": "n06-claim",
+      "name": "Claim Due Retry (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        464,
+        416
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Record Sanitized Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Retry Poll (Every 2 Min)": {
+      "main": [
+        [
+          {
+            "node": "Claim Due Retry (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

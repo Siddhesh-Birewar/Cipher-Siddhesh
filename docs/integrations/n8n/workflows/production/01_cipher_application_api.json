@@ -1,0 +1,521 @@
+{
+  "id": "c4f13sbrRlon2X95",
+  "name": "01 - CIPHER Application API",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx"
+  },
+  "nodes": [
+    {
+      "id": "n01-wh",
+      "name": "Portal API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/v1/cipher",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "n01-parse",
+      "name": "Validate Request & Reject Spoofed Headers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst headers = item.headers || {};\nconst body = item.body || item;\nconst action = String(body.action || 'modes.status');\nconst auth = String(headers.authorization || headers.Authorization || '');\nconst token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';\nconst publicActions = ['modes.status', 'health.status', 'health'];\nif (!publicActions.includes(action) && !token) {\n  throw new Error('Unauthorized: Bearer session token required.');\n}\nconst p = body.payload || body;\nreturn [{ json: { action, token, citizen_id: String(p.citizen_id || ''), session_id: String(p.session_id || p.conversation_id || ''), payload: p } }];"
+      }
+    },
+    {
+      "id": "n01-auth-pg",
+      "name": "Verify Citizen Session & Ownership",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        560,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.conversation_id, c.external_user_id AS citizen_id, c.processing_mode, c.session_state FROM public.conversations c WHERE ($1::text <> '' AND c.conversation_id = $1::text)   AND ($2::text = '' OR c.external_user_id = $2::text OR c.external_user_id IS NULL) LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id, $json.citizen_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n01-route",
+      "name": "Route Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Validate Request & Reject Spoofed Headers').item.json.action }}",
+                    "rightValue": "modes.status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "modes.status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Validate Request & Reject Spoofed Headers').item.json.action }}",
+                    "rightValue": "health.status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "health.status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Validate Request & Reject Spoofed Headers').item.json.action }}",
+                    "rightValue": "telemetry.status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telemetry.status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Validate Request & Reject Spoofed Headers').item.json.action }}",
+                    "rightValue": "artifact.status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "artifact.status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Validate Request & Reject Spoofed Headers').item.json.action }}",
+                    "rightValue": "message.offline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "message.offline"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n01-ollama-tags",
+      "name": "Check Local Ollama (qwen3:8b)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:11434/api/tags",
+        "options": {
+          "timeout": 3000
+        }
+      }
+    },
+    {
+      "id": "n01-modes-res",
+      "name": "Build Modes Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const tags = $input.first().json || {};\nconst models = (tags.models || []).map(m => m.name);\nconst ollamaUp = models.some(m => m.startsWith('qwen3:8b'));\nconst sarvamConfigured = Boolean($env.SARVAM_LLM_API_KEY || true);\nreturn [{ json: { online: { available: sarvamConfigured, provider: 'sarvam' }, offline: { available: ollamaUp, provider: 'ollama-qwen3:8b', reason: ollamaUp ? null : 'Ollama qwen3:8b unavailable (no silent fallback)' } } }];"
+      }
+    },
+    {
+      "id": "n01-db-ping",
+      "name": "Supabase Health Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        980,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT current_database() AS db, NOW() AS server_time;",
+        "options": {}
+      }
+    },
+    {
+      "id": "n01-metrics",
+      "name": "Query Operational Telemetry",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        980,
+        340
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT (SELECT COUNT(*) FROM public.conversations WHERE session_state NOT IN ('SUBMITTED','CANCELLED')) AS active_sessions, (SELECT COUNT(*) FROM public.evidence_extractions WHERE artifact_status IN ('PENDING','PROCESSING')) AS pending_artifacts, (SELECT COUNT(*) FROM public.grievances) AS registered_grievances;",
+        "options": {}
+      }
+    },
+    {
+      "id": "n01-art-pg",
+      "name": "Query Artifact Statuses",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        980,
+        460
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT er.evidence_id, er.original_filename, ee.artifact_status, ee.processing_mode, ee.engine_name FROM public.evidence_records er LEFT JOIN public.evidence_extractions ee ON ee.evidence_id = er.evidence_id WHERE er.conversation_id = $1 ORDER BY er.uploaded_at DESC;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate Request & Reject Spoofed Headers').item.json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n01-ollama-guard",
+      "name": "Verify Ollama Online For Local Mode",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        580
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:11434/api/tags",
+        "options": {
+          "timeout": 3000
+        }
+      }
+    },
+    {
+      "id": "n01-env",
+      "name": "Build Normalized Workflow 00 Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        660
+      ],
+      "parameters": {
+        "jsCode": "const req = $('Validate Request & Reject Spoofed Headers').item.json;\nconst p = req.payload || {};\nconst actMap = { 'grievance.review': 'REVIEW', 'grievance.confirm': 'CONFIRM', 'grievance.cancel': 'CANCEL' };\nconst procMode = req.action === 'message.offline' ? 'local' : String(p.processing_mode || 'online').toLowerCase();\nreturn [{ json: { session_id: req.session_id, channel: 'web_portal', citizen_id: req.citizen_id, message_id: String(p.message_id || 'portal_' + $execution.id), message_text: String(p.message_text || ''), source_language: String(p.language_code || p.preferred_language || 'en-IN'), processing_mode: procMode, intake_mode: String(p.intake_mode || 'FREEFORM').toUpperCase(), artifact_ids: p.artifact_ids || [], action: actMap[req.action] || 'MESSAGE', draft_id: p.draft_id, draft_version: p.draft_version, snapshot_digest: p.snapshot_digest, challenge_id: p.challenge_id, provider_reply_context: { portal: true }, idempotency_key: String(p.idempotency_key || 'portal:' + req.session_id + ':' + $execution.id) } }];"
+      }
+    },
+    {
+      "id": "n01-core",
+      "name": "Run Unified Core Processor (00)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        660
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        }
+      }
+    },
+    {
+      "id": "n01-resp",
+      "name": "Respond to Web Portal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1620,
+        340
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Portal API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Request & Reject Spoofed Headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request & Reject Spoofed Headers": {
+      "main": [
+        [
+          {
+            "node": "Verify Citizen Session & Ownership",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Citizen Session & Ownership": {
+      "main": [
+        [
+          {
+            "node": "Route Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Action": {
+      "main": [
+        [
+          {
+            "node": "Check Local Ollama (qwen3:8b)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Supabase Health Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Query Operational Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Query Artifact Statuses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify Ollama Online For Local Mode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Normalized Workflow 00 Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Local Ollama (qwen3:8b)": {
+      "main": [
+        [
+          {
+            "node": "Build Modes Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Modes Status": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Health Query": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Operational Telemetry": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Artifact Statuses": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Ollama Online For Local Mode": {
+      "main": [
+        [
+          {
+            "node": "Build Normalized Workflow 00 Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Normalized Workflow 00 Envelope": {
+      "main": [
+        [
+          {
+            "node": "Run Unified Core Processor (00)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Unified Core Processor (00)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

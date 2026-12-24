@@ -1,0 +1,24 @@
+# CIPHER Production Reverse Proxy (Automatic HTTPS via Let's Encrypt once DNS resolves)
+{$CIPHER_API_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
+    request_body {
+        max_size 23MB
+    }
+
+    # Block internal n8n and operational metrics from unauthenticated public proxy exposure if desired;
+    # /api/v1/n8n/* requires HMAC+Token at FastAPI, and /metrics/operational requires Operator JWT.
+    reverse_proxy fastapi:8010 {
+        transport http {
+            dial_timeout 10s
+            response_header_timeout 95s
+        }
+    }
+}

@@ -1,0 +1,170 @@
+{
+  "id": "4amRnPrH5aGF7fGX",
+  "name": "CIPHER - Voice Agent Grievance Registration",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "voice-webhook-trigger",
+      "name": "Voice Agent Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "cipher-voice-register",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cipher-voice-register",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "voice-validate-contract",
+      "name": "Verify Token & Validate Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first().json;\nconst headers = item.headers || {};\nconst body = item.body || item;\n\nconst expected = String($env.VOICE_AGENT_WEBHOOK_SECRET || '').trim();\nconst provided = String(headers['x-voice-agent-token'] || headers['X-Voice-Agent-Token'] || '').trim();\n\nfunction safeEqual(a, b) {\n  if (!a || !b) return false;\n  const ba = Buffer.from(a, 'utf8');\n  const bb = Buffer.from(b, 'utf8');\n  if (ba.length !== bb.length) return false;\n  return crypto.timingSafeEqual(ba, bb);\n}\n\nif (!expected || !safeEqual(provided, expected)) {\n  return [{ json: { _httpStatus: 401, _error: { ok: false, registered: false, status: 'unauthorized', message: 'Invalid or missing X-Voice-Agent-Token.' } } }];\n}\n\nconst callId = String(body.call_id || '').trim();\nconst sessionId = String(body.session_id || '').trim();\nconst submissionId = String(body.submission_id || '').trim();\nconst domain = String(body.domain || '').trim().toUpperCase();\n\nif (!callId || !sessionId || !submissionId || !domain) {\n  return [{ json: { _httpStatus: 400, _error: { ok: false, registered: false, status: 'validation_failed', message: 'Missing required fields: call_id, session_id, submission_id, or domain.' } } }];\n}\n\nconst normalized = {\n  source: 'VOICE',\n  call_id: callId,\n  session_id: sessionId,\n  submission_id: submissionId,\n  citizen_language: String(body.citizen_language || 'en-IN'),\n  original_complaint: String(body.original_complaint || ''),\n  english_complaint: String(body.english_complaint || ''),\n  domain,\n  subcategory: body.subcategory || null,\n  citizen_name: body.citizen_name || null,\n  mobile_number: body.mobile_number || null,\n  email: body.email || null,\n  location: body.location || null,\n  incident_date: body.incident_date || null,\n  incident_time: body.incident_time || null,\n  incident_duration: body.incident_duration || null,\n  structured_fields: body.structured_fields || {},\n  field_provenance: body.field_provenance || {},\n  field_states: body.field_states || {},\n  evidence_metadata: Array.isArray(body.evidence_metadata) ? body.evidence_metadata : [],\n  multiple_transactions: Array.isArray(body.multiple_transactions) ? body.multiple_transactions : [],\n  citizen_confirmation: Boolean(body.citizen_confirmation),\n  confirmation_timestamp: body.confirmation_timestamp || null,\n  call_disconnected_before_confirmation: Boolean(body.call_disconnected_before_confirmation),\n  n8n_execution_id: String($execution.id || '')\n};\n\nconst rawBody = JSON.stringify(normalized);\nconst ts = String(Math.floor(Date.now() / 1000));\nconst signingSecret = String($env.N8N_WEBHOOK_SIGNING_SECRET || '').trim();\nconst sig = signingSecret\n  ? crypto.createHmac('sha256', signingSecret).update(`${ts}.POST./api/v1/n8n/voice/register.${rawBody}`).digest('hex')\n  : '';\n\nreturn [{ json: { _httpStatus: 200, _rawBody: rawBody, _n8nToken: String($env.N8N_SERVICE_TOKEN || ''), _n8nTimestamp: ts, _n8nSignature: sig } }];"
+      }
+    },
+    {
+      "id": "voice-auth-switch",
+      "name": "Is Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json._httpStatus }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "voice-call-cipher",
+      "name": "Register via CIPHER FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 200],
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8012/api/v1/n8n/voice/register",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $json._n8nToken }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json._n8nTimestamp }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json._n8nSignature }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json._rawBody }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "voice-format-ok",
+      "name": "Format Registration Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 200],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const resp = $input.first().json;\nif (resp.error || (!resp.status && !resp.grievance_id)) {\n  return [{ json: { ok: false, registered: false, status: 'backend_error', message: 'CIPHER backend failed to process registration.', detail: resp.error?.message || resp.detail || null } }];\n}\nreturn [{ json: { ok: true, ...resp } }];"
+      }
+    },
+    {
+      "id": "voice-respond-ok",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1460, 200],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.ok ? 200 : 502 }}"
+        }
+      }
+    },
+    {
+      "id": "voice-respond-err",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 420],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json._error }}",
+        "options": {
+          "responseCode": "={{ $json._httpStatus }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Voice Agent Webhook": {
+      "main": [
+        [{ "node": "Verify Token & Validate Contract", "type": "main", "index": 0 }]
+      ]
+    },
+    "Verify Token & Validate Contract": {
+      "main": [
+        [{ "node": "Is Request Valid?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Is Request Valid?": {
+      "main": [
+        [{ "node": "Register via CIPHER FastAPI", "type": "main", "index": 0 }],
+        [{ "node": "Respond Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Register via CIPHER FastAPI": {
+      "main": [
+        [{ "node": "Format Registration Response", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Registration Response": {
+      "main": [
+        [{ "node": "Respond Success", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

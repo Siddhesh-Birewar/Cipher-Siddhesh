@@ -1,0 +1,522 @@
+{
+  "id": "SVFIJJkQJ2IaS8uV",
+  "name": "03 - CIPHER Gmail Intake",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx"
+  },
+  "nodes": [
+    {
+      "id": "n03-trig",
+      "name": "Gmail Trigger (thecoresapiens@gmail.com)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "CIPHER Gmail Official"
+        }
+      },
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        },
+        "filters": {
+          "q": "-in:spam -in:trash -from:thecoresapiens@gmail.com -from:mailer-daemon@googlemail.com"
+        }
+      }
+    },
+    {
+      "id": "n03-filt",
+      "name": "Filter Bounces, System Tests & Strip Quotes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json || {};\nconst bin = $input.first().binary || {};\nconst subj = String(item.subject || '').trim();\nlet senderEmail = '';\nlet senderName = '';\nif (item.from && typeof item.from === 'object') {\n  const v = Array.isArray(item.from.value) && item.from.value[0] ? item.from.value[0] : {};\n  senderEmail = String(v.address || '').trim().toLowerCase();\n  senderName = String(v.name || '').trim();\n  if (!senderEmail && item.from.text) {\n    const m = String(item.from.text).match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})/);\n    if (m) senderEmail = m[1].toLowerCase();\n  }\n} else if (typeof item.from === 'string') {\n  const m = item.from.match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})/);\n  senderEmail = (m ? m[1] : item.from).trim().toLowerCase();\n}\nconst hdrs = {};\nif (item.headers && typeof item.headers === 'object') {\n  for (const [k, v] of Object.entries(item.headers)) hdrs[String(k).toLowerCase()] = String(v || '');\n}\nfunction htmlToText(h) {\n  return String(h || '')\n    .replace(/<(script|style|iframe|object|embed|svg)[^>]*>[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|li|tr|h[1-6])>/gi, '\\n')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')\n    .replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\nconst rawBody = String(item.text || '').trim() || htmlToText(item.html || item.textAsHtml || item.snippet || '');\nlet stripped = rawBody\n  .split(/\\r?\\nOn\\s.+?wrote:/i)[0]\n  .split(/\\r?\\n-{2,}\\s*Original Message/i)[0]\n  .split(/\\r?\\nFrom:\\s.+\\r?\\nSent:/i)[0]\n  .split(/\\r?\\n_{5,}/)[0]\n  .replace(/^>.*$/gm, '')\n  .trim();\nconst sigSplit = stripped.split(/\\r?\\n--\\s*\\r?\\n|\\r?\\nSent from my (?:iPhone|Android|Galaxy|Mobile)/i)[0].trim();\nif (sigSplit.length >= 2) stripped = sigSplit;\nconst isSelf = senderEmail === 'thecoresapiens@gmail.com';\nconst isSystemTest = subj.toUpperCase().startsWith('[CIPHER SYSTEM TEST]');\nconst autoSub = (hdrs['auto-submitted'] || '').trim().toLowerCase();\nconst prec = (hdrs['precedence'] || '').trim().toLowerCase();\nconst labels = Array.isArray(item.labelIds) ? item.labelIds : [];\nconst isAutoHeader = (Boolean(autoSub) && autoSub !== 'no') || ['bulk','junk','list','auto_reply'].includes(prec) || Boolean(hdrs['x-autoreply']) || Boolean(hdrs['x-auto-response-suppress']) || (labels.includes('CATEGORY_PROMOTIONS') && Boolean(hdrs['list-unsubscribe']));\nconst isAutoSender = /(mailer-daemon|postmaster|no-?reply|noreply|donotreply|do-not-reply|auto-?reply|bounce)/i.test(senderEmail);\nconst isIgnored = isSelf || isAutoSender || isAutoHeader;\nconst safeSender = senderEmail.replace(/[^a-z0-9._+-]/gi, '_').slice(0, 64) || 'unknown';\nconst threadId = String(item.threadId || item.id || '').trim();\nconst sessionId = `gm:${safeSender}:${threadId}`;\nconst LANG_MAP = [\n  { code: 'hi-IN', name: 'Hindi', re: /\\b(hindi|हिन्दी|हिंदी)\\b/i },\n  { code: 'mr-IN', name: 'Marathi', re: /\\b(marathi|मराठी)\\b/i },\n  { code: 'bn-IN', name: 'Bengali', re: /\\b(bengali|bangla|বাংলা)\\b/i },\n  { code: 'gu-IN', name: 'Gujarati', re: /\\b(gujarati|ગુજરાતી)\\b/i },\n  { code: 'ta-IN', name: 'Tamil', re: /\\b(tamil|தமிழ்)\\b/i },\n  { code: 'te-IN', name: 'Telugu', re: /\\b(telugu|తెలుగు)\\b/i },\n  { code: 'kn-IN', name: 'Kannada', re: /\\b(kannada|ಕನ್ನಡ)\\b/i },\n  { code: 'ml-IN', name: 'Malayalam', re: /\\b(malayalam|മലയാളം)\\b/i },\n  { code: 'pa-IN', name: 'Punjabi', re: /\\b(punjabi|ਪੰਜਾਬੀ)\\b/i },\n  { code: 'en-IN', name: 'English', re: /\\b(english)\\b/i }\n];\nlet explicitLang = null;\nconst langCmd = stripped.match(/^(?:\\/language|language\\s*:)\\s*(.+)$/im);\nif (langCmd) {\n  for (const lm of LANG_MAP) { if (lm.re.test(langCmd[1]) || langCmd[1].trim().toLowerCase() === lm.code.toLowerCase()) { explicitLang = lm; break; } }\n}\nlet detectedCode = 'en-IN'; let detectedName = 'English';\nconst basis = stripped + ' ' + subj;\nif (explicitLang) { detectedCode = explicitLang.code; detectedName = explicitLang.name; }\nelse if (/[\\u0900-\\u097F]/.test(basis)) {\n  if (/(आहे|नाही|माझी|तक्रार|पुणे|कोथरूड|कृपया|मी|त्या|पोलीस|नोंदवायची)/.test(basis)) { detectedCode = 'mr-IN'; detectedName = 'Marathi'; }\n  else { detectedCode = 'hi-IN'; detectedName = 'Hindi'; }\n} else if (/[\\u0980-\\u09FF]/.test(basis)) { detectedCode = 'bn-IN'; detectedName = 'Bengali'; }\nelse if (/[\\u0A80-\\u0AFF]/.test(basis)) { detectedCode = 'gu-IN'; detectedName = 'Gujarati'; }\nelse if (/[\\u0B80-\\u0BFF]/.test(basis)) { detectedCode = 'ta-IN'; detectedName = 'Tamil'; }\nelse if (/[\\u0C00-\\u0C7F]/.test(basis)) { detectedCode = 'te-IN'; detectedName = 'Telugu'; }\nelse if (/[\\u0C80-\\u0CFF]/.test(basis)) { detectedCode = 'kn-IN'; detectedName = 'Kannada'; }\nelse if (/[\\u0D00-\\u0D7F]/.test(basis)) { detectedCode = 'ml-IN'; detectedName = 'Malayalam'; }\nelse if (/[\\u0A00-\\u0A7F]/.test(basis)) { detectedCode = 'pa-IN'; detectedName = 'Punjabi'; }\nlet msgText = stripped;\nlet intakeMode = 'FREEFORM';\nconst isConfirmReply = /^(?:confirm(?:\\s+and\\s+submit)?|yes,?\\s*confirm|submit\\s+grievance)[.!]?$/i.test(stripped);\nif (/^(?:edit|edit\\s+details)[.!]?$/i.test(stripped)) msgText = 'confirm:edit';\nelse if (/^(?:save\\s+for\\s+later|pause)[.!]?$/i.test(stripped)) msgText = 'confirm:pause';\nelse if (/^(?:resume|continue)[.!]?$/i.test(stripped)) msgText = 'confirm:resume';\nelse if (/^(?:guided\\s+grievance\\s+registration|guided\\s+mode)[.!]?$/i.test(stripped)) { msgText = 'mode:guided'; intakeMode = 'GUIDED'; }\nelse if (/^(?:explain\\s+my\\s+grievance)[.!]?$/i.test(stripped)) { msgText = 'mode:freeform'; intakeMode = 'FREEFORM'; }\nconst combinedText = (subj && !/^re:/i.test(subj) && !msgText.startsWith('confirm:') && !msgText.startsWith('mode:') && !isConfirmReply && msgText.length > 0)\n  ? `Subject: ${subj}\\n\\n${msgText}` : msgText;\nreturn [{ json: {\n  session_id: sessionId, channel: 'gmail', message_id: String(item.id || ''),\n  gmail_message_id: String(item.id || ''), gmail_thread_id: threadId,\n  rfc_message_id: String(item.messageId || hdrs['message-id'] || ''),\n  subject: subj, sender_email: senderEmail, sender_name: senderName,\n  citizen_id: senderEmail, message_text: combinedText, raw_text: rawBody,\n  processing_mode: 'online', intake_mode: intakeMode,\n  source_language: detectedCode, preferred_language: detectedName, explicit_language: Boolean(explicitLang),\n  is_confirm_reply: isConfirmReply, is_system_test: isSystemTest, is_ignored: isIgnored,\n  labels_json: JSON.stringify(labels),\n  headers_json: JSON.stringify({ message_id: item.messageId || '', in_reply_to: item.inReplyTo || hdrs['in-reply-to'] || '', date: item.date || '' }),\n  provider_reply_context: { threadId, messageId: item.id, subject: subj, sender_email: senderEmail }\n}, binary: bin }];"
+      }
+    },
+    {
+      "id": "n03-pg",
+      "name": "Persist Immutable Gmail Message",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        580,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ensure_conv AS (  INSERT INTO public.conversations (conversation_id, draft_id, channel, external_user_id, external_chat_id, preferred_language, preferred_language_code, email_verification_status, state, state_version, draft_status, voice_response_enabled, intake_mode, session_state, processing_mode, domain_code, created_at, updated_at)   SELECT $10::text, 'draft_' || $10::text, 'gmail', $3::text, $3::text, $13::text, $14::text, 'unverified', 'active', 1, 'DRAFT', false, $15::text, 'NEW', 'online', 'general_grievance', NOW(), NOW()   WHERE NOT ($11 OR $12)   ON CONFLICT (conversation_id) DO NOTHING), ensure_draft AS (  INSERT INTO public.grievance_drafts (draft_id, conversation_id, telegram_chat_id, draft_version, original_complaint_text, normalized_complaint_text, structured_grievance_json, evidence_references_json, missing_fields_json, processing_status, citizen_confirmation_status, created_at, updated_at)   SELECT 'draft_' || $10::text, $10::text, $3::text, 1, '', '', '{}', '[]', '[]', 'DRAFT', 'PENDING', NOW(), NOW()   WHERE NOT ($11 OR $12)   ON CONFLICT (draft_id) DO NOTHING) INSERT INTO public.gmail_messages (mailbox_account, gmail_message_id, gmail_thread_id, sender_email, sender_name, sender_verified, subject, body_text, snippet, label_ids_json, raw_headers_json, conversation_id, draft_id, processing_status, received_at) VALUES ('thecoresapiens@gmail.com', $1::text, $2::text, $3::text, NULLIF($4::text, ''), false, $5::text, $6::text, $7::text, $8::text, $9::text, CASE WHEN ($11 OR $12) THEN NULL ELSE $10::text END, CASE WHEN ($11 OR $12) THEN NULL ELSE 'draft_' || $10::text END, CASE WHEN $11 THEN 'SYSTEM_TEST_VERIFIED' WHEN $12 THEN 'IGNORED_AUTO' ELSE 'RECEIVED' END, NOW()) ON CONFLICT (mailbox_account, gmail_message_id) DO NOTHING RETURNING gmail_message_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.gmail_message_id, $json.gmail_thread_id, $json.sender_email, $json.sender_name, $json.subject, $json.raw_text, $json.raw_text.slice(0, 200), $json.labels_json, $json.headers_json, $json.session_id, $json.is_system_test, $json.is_ignored, $json.preferred_language, $json.source_language, $json.intake_mode] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n03-dedup",
+      "name": "Deduplicate & Restore Email Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const inserted = $input.first().json || {};\nif (!inserted.gmail_message_id) return [];\nconst orig = $('Filter Bounces, System Tests & Strip Quotes').item;\nreturn [{ json: orig.json, binary: orig.binary || {} }];"
+      }
+    },
+    {
+      "id": "n03-sess-check",
+      "name": "Lookup Gmail Thread Session State",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        980,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT session_state, preferred_language, preferred_language_code, intake_mode FROM public.conversations WHERE conversation_id = $1::text LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n03-prep-route",
+      "name": "Resolve Action, Language & Attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const ctx = $('Deduplicate & Restore Email Context').item;\nconst e = ctx.json || {};\nconst sess = $input.first().json || {};\nconst bin = ctx.binary || {};\nconst attKeys = Object.keys(bin).filter(k => bin[k] && bin[k].data);\nconst action = (e.is_confirm_reply && sess.session_state === 'AWAITING_CONFIRMATION') ? 'CONFIRM' : 'MESSAGE';\nconst langCode = (!e.explicit_language && sess.preferred_language_code) ? sess.preferred_language_code : e.source_language;\nconst langName = (!e.explicit_language && sess.preferred_language) ? sess.preferred_language : e.preferred_language;\nconst routeKind = (e.is_system_test || e.is_ignored) ? 'audit_only' : (attKeys.length > 0 ? 'with_attachments' : 'citizen_email');\nreturn [{ json: { ...e, action, source_language: langCode, preferred_language: langName, has_attachments: attKeys.length > 0, attachments_count: attKeys.length, route_kind: routeKind }, binary: bin }];"
+      }
+    },
+    {
+      "id": "n03-is-test",
+      "name": "Route Audit-Only vs Citizen Email",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1380,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_kind }}",
+                    "rightValue": "audit_only",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audit_only"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_kind }}",
+                    "rightValue": "with_attachments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "with_attachments"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n03-test-audit",
+      "name": "Record Isolated System-Test Audit",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1620,
+        120
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.audit_events (event_type, actor_ref, details_json, created_at) VALUES ('gmail_system_test_or_auto_ignored', $1, $2, NOW());",
+        "options": {
+          "queryReplacement": "={{ [$json.sender_email || 'unknown', JSON.stringify({ gmail_message_id: $json.gmail_message_id, is_system_test: $json.is_system_test, is_ignored: $json.is_ignored })] }}"
+        }
+      }
+    },
+    {
+      "id": "n03-att-split",
+      "name": "Extract & Validate Email Attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst e = item.json || {};\nconst bin = item.binary || {};\nconst BLOCKED_EXT = /\\.(exe|bat|cmd|ps1|sh|msi|dll|vbs|js|scr|com)$/i;\nfunction parseSize(fs, dataStr) {\n  if (typeof fs === 'number' && Number.isFinite(fs) && fs > 0) return Math.round(fs);\n  const s = String(fs || '').trim();\n  const m = s.match(/^([\\d.]+)\\s*(b|bytes|kb|mb|gb)?$/i);\n  if (m) {\n    const n = parseFloat(m[1]);\n    const u = (m[2] || 'b').toLowerCase();\n    const mult = u === 'gb' ? 1073741824 : (u === 'mb' ? 1048576 : (u === 'kb' ? 1024 : 1));\n    if (Number.isFinite(n) && n > 0) return Math.round(n * mult);\n  }\n  const rawLen = String(dataStr || '').startsWith('filesystem-v2:') ? 1024 : Math.floor(String(dataStr || '').length * 0.75);\n  return Math.max(1, rawLen);\n}\nconst out = [];\nlet idx = 0;\nfor (const [k, b] of Object.entries(bin)) {\n  if (!b || !b.data) continue;\n  const rawName = String(b.fileName || ('attachment_' + idx));\n  const safeName = rawName.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 140) || ('attachment_' + idx);\n  const mime = String(b.mimeType || 'application/octet-stream').toLowerCase();\n  const size = parseSize(b.fileSize, b.data);\n  if (BLOCKED_EXT.test(safeName) || size <= 0 || size > 15 * 1024 * 1024) continue;\n  const evType = mime.startsWith('image/') ? 'image' : (mime.startsWith('audio/') ? 'audio' : 'document');\n  const evId = `ev_gm_${e.gmail_message_id}_${idx}`;\n  const objKey = `gmail/${e.session_id}/${e.gmail_message_id}/${idx}_${safeName}`;\n  out.push({ json: { ...e, att_index: idx, evidence_id: evId, extraction_id: `ext_gm_${e.gmail_message_id}_${idx}`, safe_filename: safeName, detected_mime_type: mime, file_size: size, evidence_type: evType, storage_object_key: objKey, idempotency_key_ev: `gm_ev:${e.gmail_message_id}:${idx}` }, binary: { data: b } });\n  idx++;\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "n03-att-up",
+      "name": "Upload Gmail Attachment to cipher-evidence-originals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL + '/storage/v1/object/cipher-evidence-originals/' + $json.storage_object_key }}",
+        "options": {
+          "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SECRET_KEY }}"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Supabase Storage API"
+        }
+      }
+    },
+    {
+      "id": "n03-att-job",
+      "name": "Queue Online Evidence Job (Gmail)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2020,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ensure_conv AS (  INSERT INTO public.conversations (conversation_id, draft_id, channel, external_user_id, external_chat_id, preferred_language, preferred_language_code, email_verification_status, state, state_version, draft_status, voice_response_enabled, intake_mode, session_state, processing_mode, domain_code, created_at, updated_at)   VALUES ($2::text, 'draft_' || $2::text, 'gmail', $3::text, $3::text, $7::text, $8::text, 'unverified', 'active', 1, 'DRAFT', false, $9::text, 'PROCESSING_ARTIFACTS', 'online', 'general_grievance', NOW(), NOW())   ON CONFLICT (conversation_id) DO NOTHING), ensure_ev AS (  INSERT INTO public.evidence_records (evidence_id, conversation_id, original_filename, detected_mime_type, file_size, sha256_hash, storage_object_key, malware_scan_status, processing_status, evidence_type, access_scope, uploaded_at)   VALUES ($1::text, $2::text, $5::text, $6::text, COALESCE($10::bigint, 0), 'pending_hash', $4::text, 'SKIPPED', 'QUEUED', $11::text, 'private', NOW())   ON CONFLICT (evidence_id) DO NOTHING), ensure_ext AS (  INSERT INTO public.evidence_extractions (extraction_id, evidence_id, source_sha256, pipeline_version, idempotency_key, extraction_type, processing_status, processing_mode, artifact_status, created_at, updated_at)   VALUES ($12::text, $1::text, 'pending_hash', 'v1', $13::text, $11::text, 'PENDING', 'online', 'PENDING', NOW(), NOW())   ON CONFLICT (idempotency_key) DO NOTHING) SELECT $1::text AS evidence_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Extract & Validate Email Attachments').item.json.evidence_id, $('Extract & Validate Email Attachments').item.json.session_id, $('Extract & Validate Email Attachments').item.json.sender_email, $('Extract & Validate Email Attachments').item.json.storage_object_key, $('Extract & Validate Email Attachments').item.json.safe_filename, $('Extract & Validate Email Attachments').item.json.detected_mime_type, $('Extract & Validate Email Attachments').item.json.preferred_language, $('Extract & Validate Email Attachments').item.json.source_language, $('Extract & Validate Email Attachments').item.json.intake_mode, $('Extract & Validate Email Attachments').item.json.file_size, $('Extract & Validate Email Attachments').item.json.evidence_type, $('Extract & Validate Email Attachments').item.json.extraction_id, $('Extract & Validate Email Attachments').item.json.idempotency_key_ev] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n03-att-collapse",
+      "name": "Collapse Attachment Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst base = $('Resolve Action, Language & Attachments').item.json;\nconst artifactIds = items.map(i => i.json?.evidence_id).filter(Boolean);\nreturn [{ json: { ...base, artifact_ids: artifactIds, message_text: base.message_text || '[Supporting documents uploaded]' } }];"
+      }
+    },
+    {
+      "id": "n03-core",
+      "name": "Run 00 Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
+        360
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        }
+      }
+    },
+    {
+      "id": "n03-reply",
+      "name": "Reply in Thread (gmail.modify)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        360
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "CIPHER Gmail Official"
+        }
+      },
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Resolve Action, Language & Attachments').item.json.gmail_message_id }}",
+        "message": "={{ $json.reply_text || 'Thank you for contacting CIPHER. Your draft has been updated and requires your explicit confirmation before official registration.' }}"
+      }
+    },
+    {
+      "id": "n03-mark-done",
+      "name": "Mark Gmail Message Processed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2860,
+        360
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.gmail_messages SET processing_status = 'PROCESSED', processed_at = NOW() WHERE gmail_message_id = $1::text;",
+        "options": {
+          "queryReplacement": "={{ [$('Resolve Action, Language & Attachments').item.json.gmail_message_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Gmail Trigger (thecoresapiens@gmail.com)": {
+      "main": [
+        [
+          {
+            "node": "Filter Bounces, System Tests & Strip Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Bounces, System Tests & Strip Quotes": {
+      "main": [
+        [
+          {
+            "node": "Persist Immutable Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Immutable Gmail Message": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Restore Email Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Restore Email Context": {
+      "main": [
+        [
+          {
+            "node": "Lookup Gmail Thread Session State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Gmail Thread Session State": {
+      "main": [
+        [
+          {
+            "node": "Resolve Action, Language & Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Action, Language & Attachments": {
+      "main": [
+        [
+          {
+            "node": "Route Audit-Only vs Citizen Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Audit-Only vs Citizen Email": {
+      "main": [
+        [
+          {
+            "node": "Record Isolated System-Test Audit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract & Validate Email Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Validate Email Attachments": {
+      "main": [
+        [
+          {
+            "node": "Upload Gmail Attachment to cipher-evidence-originals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Gmail Attachment to cipher-evidence-originals": {
+      "main": [
+        [
+          {
+            "node": "Queue Online Evidence Job (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Online Evidence Job (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Collapse Attachment Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collapse Attachment Batch": {
+      "main": [
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run 00 Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "Reply in Thread (gmail.modify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply in Thread (gmail.modify)": {
+      "main": [
+        [
+          {
+            "node": "Mark Gmail Message Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

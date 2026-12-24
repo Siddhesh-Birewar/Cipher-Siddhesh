@@ -1,0 +1,991 @@
+{
+  "id": "XlFHK3KqRw8kRflg",
+  "name": "05 - CIPHER WhatsApp Intake - Staging",
+  "active_before_retirement": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "wa-01-schedule",
+      "name": "01 - Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/whatsapp/events/pending';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET.${path}.`).digest('hex');\nreturn [{ json: { ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-02-sign-pending",
+      "name": "02 - Sign Fetch Pending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8011/api/v1/n8n/whatsapp/events/pending",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wa-03-fetch-pending",
+      "name": "03 - Fetch Pending WhatsApp Events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        528,
+        304
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first()?.json ?? {};\nconst events = Array.isArray(res.events) ? res.events : [];\nif (events.length === 0) return [];\nreturn events.filter(e => e && e.event_id).map(e => ({ json: e }));"
+      },
+      "id": "wa-04-split",
+      "name": "04 - Split Pending Events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "wa-05-batch",
+      "name": "05 - Process Events Sequentially",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ev = $input.first().json;\nconst path = `/api/v1/n8n/whatsapp/events/${ev.event_id}/claim`;\nconst body = JSON.stringify({ worker_id: 'n8n-workflow-05' });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { event_id: ev.event_id, claim_path: path, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-06-sign-claim",
+      "name": "06 - Sign Claim Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.claim_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-07-claim",
+      "name": "07 - Claim WhatsApp Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        304
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ev = $input.first().json;\nconst path = `/api/v1/n8n/whatsapp/events/${ev.event_id}/normalize`;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.`).digest('hex');\nreturn [{ json: { event_id: ev.event_id, norm_path: path, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-08-sign-norm",
+      "name": "08 - Sign Normalize Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.norm_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wa-09-norm",
+      "name": "09 - Normalize WhatsApp Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        304
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event_kind === 'inbound_message' && $json.processing_status !== 'UNSUPPORTED' && !$json.command }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ingest_message"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "wa-10-route",
+      "name": "10 - Route Normalized Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2064,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst norm = $input.first().json;\nconst payload = { ...norm.ingest_payload, n8n_workflow_id: $workflow.id, n8n_execution_id: String($execution.id || '') };\nconst body = JSON.stringify(payload);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/intake/ingest';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { norm, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-11-sign-ingest",
+      "name": "11 - Sign Ingest Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-12-ingest",
+      "name": "12 - Ingest Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2496,
+        208
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('09 - Normalize WhatsApp Event').item?.json?.has_media) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wa-13-has-media",
+      "name": "13 - Has Media Attachment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ing = $('12 - Ingest Message').item.json;\nconst norm = $('09 - Normalize WhatsApp Event').item.json;\nconst body = JSON.stringify({\n  event_id: norm.event_id,\n  conversation_id: ing.conversation_id,\n  draft_id: ing.draft_id,\n  message_id: ing.message_id\n});\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/whatsapp/media/ingest';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-14-sign-media",
+      "name": "14 - Sign Media Ingest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2944,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/whatsapp/media/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-15-ingest-media",
+      "name": "15 - Ingest Media Evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3168,
+        96
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ing = $('12 - Ingest Message').item.json;\nconst norm = $('09 - Normalize WhatsApp Event').item.json;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/conversations/context';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET.${path}.`).digest('hex');\nreturn [{ json: { conversation_id: ing.conversation_id, channel: 'whatsapp', external_account_id: norm.phone_number_id, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-16-sign-ctx",
+      "name": "16 - Sign Context Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8011/api/v1/n8n/conversations/context",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "conversation_id",
+              "value": "={{ $json.conversation_id }}"
+            },
+            {
+              "name": "channel",
+              "value": "={{ $json.channel }}"
+            },
+            {
+              "name": "external_account_id",
+              "value": "={{ $json.external_account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wa-17-fetch-ctx",
+      "name": "17 - Fetch Conversation Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3600,
+        208
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7DpqDH9ickxCQH5I",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_id": "={{ $('09 - Normalize WhatsApp Event').item.json.ingest_payload.event_id }}",
+            "conversation_id": "={{ $json.conversation_id }}",
+            "input_channel": "whatsapp",
+            "citizen_language": "={{ $json.citizen_language }}",
+            "citizen_message": "={{ $('09 - Normalize WhatsApp Event').item.json.citizen_message || '[Media attachment]' }}",
+            "previous_messages": "={{ $json.messages.map(m => ({ role: m.role, content: m.content })) }}",
+            "already_asked_fields": "={{ $json.asked_fields }}",
+            "required_fields": "={{ $json.required_fields }}",
+            "evidence_metadata": "={{ $json.evidence }}",
+            "submitted_at": "={{ $('09 - Normalize WhatsApp Event').item.json.ingest_payload.submitted_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "wa-18-call-wf00",
+      "name": "18 - Invoke Workflow 00 Callable",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3824,
+        208
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst raw = $input.first()?.json ?? {};\nconst aiOut = raw.structured_grievance || raw;\nconst ing = $('12 - Ingest Message').item.json;\nconst norm = $('09 - Normalize WhatsApp Event').item.json;\nconst ef = aiOut.extracted_fields || {};\nconst structured = {};\nfor (const [k, v] of Object.entries(ef)) {\n  if (v === null || v === undefined) continue;\n  structured[k] = Array.isArray(v) ? v.join(', ') : String(v);\n}\nconst fu = aiOut.follow_up || {};\nconst body = JSON.stringify({\n  event_id: norm.ingest_payload.event_id,\n  message_id: ing.message_id,\n  conversation_id: ing.conversation_id,\n  draft_id: ing.draft_id,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: String($execution.id || ''),\n  ai_provider: String(raw.provider || 'sarvam'),\n  ai_model: String(raw.actual_model || 'sarvam-105b-conversations'),\n  prompt_version: 'v1',\n  structured_grievance: structured,\n  citizen_response: String(aiOut.citizen_response || 'Thank you, your WhatsApp message has been recorded.'),\n  follow_up: (fu.field_key || fu.question) ? { field_key: fu.field_key || null, question_text: fu.question || null } : null,\n  missing_fields: Array.isArray(aiOut.missing_fields) ? aiOut.missing_fields : [],\n  uncertainty_notes: Array.isArray(aiOut.uncertainty_notes) ? aiOut.uncertainty_notes : [],\n  review_required: aiOut.review_required !== false,\n  usage: raw.usage || {}\n});\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/intake/ai-result';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-19-sign-ai",
+      "name": "19 - Sign Persist AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4048,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ai-result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-20-persist-ai",
+      "name": "20 - Persist AI Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4256,
+        208
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst aiRes = $input.first().json;\nconst ing = $('12 - Ingest Message').item.json;\nconst norm = $('09 - Normalize WhatsApp Event').item.json;\nconst body = JSON.stringify({\n  idempotency_key: `wa-reply:${ing.message_id}`,\n  conversation_id: ing.conversation_id,\n  source_message_id: ing.message_id,\n  phone_number_id: norm.phone_number_id,\n  recipient_wa_id: norm.sender_wa_id,\n  text: aiRes.permitted_citizen_response\n});\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/whatsapp/outbound/send';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-21-sign-out",
+      "name": "21 - Sign Outbound Send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/whatsapp/outbound/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-22-send-out",
+      "name": "22 - Send WhatsApp Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4704,
+        208
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ing = $('12 - Ingest Message').item.json;\nconst norm = $('09 - Normalize WhatsApp Event').item.json;\nconst path = `/api/v1/n8n/whatsapp/events/${norm.event_id}/complete`;\nconst body = JSON.stringify({ conversation_id: ing.conversation_id, intake_message_id: ing.message_id, processing_status: 'PROCESSED' });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { complete_path: path, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "wa-23-sign-complete",
+      "name": "23 - Sign Complete Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4928,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.complete_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "wa-24-complete",
+      "name": "24 - Complete WhatsApp Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5136,
+        208
+      ]
+    }
+  ],
+  "connections": {
+    "01 - Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Sign Fetch Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Sign Fetch Pending": {
+      "main": [
+        [
+          {
+            "node": "03 - Fetch Pending WhatsApp Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Fetch Pending WhatsApp Events": {
+      "main": [
+        [
+          {
+            "node": "04 - Split Pending Events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "04 - Split Pending Events": {
+      "main": [
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Process Events Sequentially": {
+      "main": [
+        [],
+        [
+          {
+            "node": "06 - Sign Claim Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Sign Claim Event": {
+      "main": [
+        [
+          {
+            "node": "07 - Claim WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 - Claim WhatsApp Event": {
+      "main": [
+        [
+          {
+            "node": "08 - Sign Normalize Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 - Sign Normalize Event": {
+      "main": [
+        [
+          {
+            "node": "09 - Normalize WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 - Normalize WhatsApp Event": {
+      "main": [
+        [
+          {
+            "node": "10 - Route Normalized Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 - Route Normalized Event": {
+      "main": [
+        [
+          {
+            "node": "11 - Sign Ingest Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Sign Ingest Message": {
+      "main": [
+        [
+          {
+            "node": "12 - Ingest Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Ingest Message": {
+      "main": [
+        [
+          {
+            "node": "13 - Has Media Attachment?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 - Has Media Attachment?": {
+      "main": [
+        [
+          {
+            "node": "14 - Sign Media Ingest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "16 - Sign Context Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 - Sign Media Ingest": {
+      "main": [
+        [
+          {
+            "node": "15 - Ingest Media Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15 - Ingest Media Evidence": {
+      "main": [
+        [
+          {
+            "node": "16 - Sign Context Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "16 - Sign Context Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16 - Sign Context Request": {
+      "main": [
+        [
+          {
+            "node": "17 - Fetch Conversation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "17 - Fetch Conversation Context": {
+      "main": [
+        [
+          {
+            "node": "18 - Invoke Workflow 00 Callable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18 - Invoke Workflow 00 Callable": {
+      "main": [
+        [
+          {
+            "node": "19 - Sign Persist AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "19 - Sign Persist AI Result": {
+      "main": [
+        [
+          {
+            "node": "20 - Persist AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20 - Persist AI Result": {
+      "main": [
+        [
+          {
+            "node": "21 - Sign Outbound Send",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21 - Sign Outbound Send": {
+      "main": [
+        [
+          {
+            "node": "22 - Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "22 - Send WhatsApp Reply": {
+      "main": [
+        [
+          {
+            "node": "23 - Sign Complete Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "23 - Sign Complete Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "23 - Sign Complete Event": {
+      "main": [
+        [
+          {
+            "node": "24 - Complete WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "24 - Complete WhatsApp Event": {
+      "main": [
+        [
+          {
+            "node": "05 - Process Events Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "Xc7o10qlwTiVvMGt",
+    "binaryMode": "separate"
+  }
+}

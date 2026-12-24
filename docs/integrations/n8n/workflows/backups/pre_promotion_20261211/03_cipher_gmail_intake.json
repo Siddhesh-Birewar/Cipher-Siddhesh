@@ -1,0 +1,164 @@
+{
+  "id": "SVFIJJkQJ2IaS8uV",
+  "name": "03 - CIPHER Gmail Intake",
+  "active": true,
+  "versionId": "b51ebe37-0153-4d7a-bcee-61dd7ce674b4",
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "06 - CIPHER Failure Management",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "-in:spam -in:trash -from:thecoresapiens@gmail.com -from:mailer-daemon@googlemail.com"
+        },
+        "options": {}
+      },
+      "id": "n03-trig",
+      "name": "Gmail Trigger (thecoresapiens@gmail.com)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        304
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "CIPHER Gmail Official"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json || {};\nconst subj = String(item.subject || '').trim();\nconst isSystemTest = subj.toUpperCase().startsWith('[CIPHER SYSTEM TEST]');\nreturn [{ json: { gmail_message_id: item.id, gmail_thread_id: item.threadId, subject: subj, sender: String(item.from || ''), text: String(item.text || item.snippet || ''), is_system_test: isSystemTest } }];"
+      },
+      "id": "n03-filt",
+      "name": "Filter System Tests & Bounces",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.gmail_messages (mailbox_account, gmail_message_id, gmail_thread_id, sender_email, sender_verified, subject, body_text, processing_status, created_at) VALUES ('thecoresapiens@gmail.com', $1, $2, $3, false, $4, $5, CASE WHEN $6 THEN 'SYSTEM_TEST_VERIFIED' ELSE 'RECEIVED' END, NOW()) ON CONFLICT (mailbox_account, gmail_message_id) DO NOTHING RETURNING gmail_message_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.gmail_message_id, $json.gmail_thread_id, $json.sender, $json.subject, $json.text, $json.is_system_test] }}"
+        }
+      },
+      "id": "n03-pg",
+      "name": "Persist Immutable Gmail Message",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        656,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "aqNyJOxIWRKWgdrs",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/aqNyJOxIWRKWgdrs"
+        },
+        "options": {}
+      },
+      "id": "n03-core",
+      "name": "Run 00 Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Filter System Tests & Bounces').item.json.gmail_message_id }}",
+        "message": "Thank you for contacting CIPHER. Your draft has been recorded for review and requires your explicit confirmation before official registration.",
+        "options": {}
+      },
+      "id": "n03-reply",
+      "name": "Reply in Thread (gmail.modify)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1104,
+        304
+      ],
+      "webhookId": "f20ae179-3353-4753-8e7a-cb983781ab9e",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "CIPHER Gmail Official"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gmail Trigger (thecoresapiens@gmail.com)": {
+      "main": [
+        [
+          {
+            "node": "Filter System Tests & Bounces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter System Tests & Bounces": {
+      "main": [
+        [
+          {
+            "node": "Persist Immutable Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Immutable Gmail Message": {
+      "main": [
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run 00 Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "Reply in Thread (gmail.modify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

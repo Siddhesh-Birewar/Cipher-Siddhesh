@@ -1,0 +1,210 @@
+{
+  "id": "Ir69KVHCOONTKtEQ",
+  "name": "02 - CIPHER Telegram Intake",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "n02-sched",
+      "name": "Schedule Poll (Every 15s)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(MAX(update_id), 0) + 1 AS next_offset FROM public.telegram_updates;",
+        "options": {}
+      },
+      "id": "n02-offset",
+      "name": "Get Persisted Telegram Offset",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/getUpdates?timeout=5&offset=' + $json.next_offset }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "n02-poll",
+      "name": "Telegram getUpdates (@CIPHER_Intake_Bot)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const updates = $input.first().json.result || [];\nconst out = [];\nfor (const u of updates) {\n  const msg = u.message || (u.callback_query && u.callback_query.message) || {};\n  const from = (u.callback_query && u.callback_query.from) || msg.from;\n  if (!from || from.is_bot || (msg.chat && msg.chat.type !== 'private')) continue;\n  const cbData = u.callback_query ? String(u.callback_query.data || '') : '';\n  const hasDoc = Boolean(msg.document || msg.photo);\n  const hasVoice = Boolean(msg.voice || msg.audio);\n  out.push({ json: { update_id: u.update_id, external_account_id: '9198862030', chat_id: String(msg.chat.id), user_id: String(from.id), text: cbData || msg.text || msg.caption || '', has_document_deferred: hasDoc, has_voice_stt: hasVoice, initial_evidence_state: hasDoc ? 'STORED_PENDING_REVIEW' : null } });\n}\nreturn out;"
+      },
+      "id": "n02-filt",
+      "name": "Normalize 11-Lang, Mode, Voice & Deferred Evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.telegram_updates (update_id, chat_id, received_at) VALUES ($1, $2, NOW()) ON CONFLICT (update_id) DO NOTHING RETURNING update_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.update_id, $json.chat_id] }}"
+        }
+      },
+      "id": "n02-pg",
+      "name": "Persist Immutable Telegram Update",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        976,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        },
+        "options": {}
+      },
+      "id": "n02-core",
+      "name": "Run 00 Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize 11-Lang, Mode, Voice & Deferred Evidence').item.json.chat_id }}",
+        "text": "Your message/evidence has been received safely. Review and explicit confirmation are required before official registration.",
+        "additionalFields": {}
+      },
+      "id": "n02-reply",
+      "name": "Send Localized Telegram Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        304
+      ],
+      "webhookId": "0af90982-a2db-4831-a779-33a9697f33c5",
+      "credentials": {
+        "telegramApi": {
+          "name": "CIPHER Telegram Official"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Poll (Every 15s)": {
+      "main": [
+        [
+          {
+            "node": "Get Persisted Telegram Offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Persisted Telegram Offset": {
+      "main": [
+        [
+          {
+            "node": "Telegram getUpdates (@CIPHER_Intake_Bot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram getUpdates (@CIPHER_Intake_Bot)": {
+      "main": [
+        [
+          {
+            "node": "Normalize 11-Lang, Mode, Voice & Deferred Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize 11-Lang, Mode, Voice & Deferred Evidence": {
+      "main": [
+        [
+          {
+            "node": "Persist Immutable Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Immutable Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run 00 Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "Send Localized Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

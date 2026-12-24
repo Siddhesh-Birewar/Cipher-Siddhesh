@@ -1,0 +1,732 @@
+{
+  "name": "06 - CIPHER Failure Management - Staging",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "fm-01-error-trigger",
+      "name": "01 - Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first()?.json ?? {};\nconst wf = item.workflow || {};\nconst exec = item.execution || {};\nconst err = exec.error || {};\n\nconst wfId = String(wf.id || 'unknown').slice(0, 128);\nconst wfName = String(wf.name || 'unknown').slice(0, 128);\nconst execId = String(exec.id || `manual-${Date.now()}`).slice(0, 128);\n\nlet opType = 'n8n_execution';\nlet channel = 'system';\nif (wfName.includes('02 -') || wfName.toLowerCase().includes('telegram')) {\n  opType = 'telegram_intake';\n  channel = 'telegram';\n} else if (wfName.includes('03 -') || wfName.toLowerCase().includes('gmail')) {\n  opType = 'gmail_intake';\n  channel = 'gmail';\n} else if (wfName.includes('04 -') || wfName.toLowerCase().includes('evidence')) {\n  opType = 'evidence_extraction';\n  channel = 'system';\n} else if (wfName.includes('00 -') || wfName.toLowerCase().includes('core')) {\n  opType = 'sarvam_processing';\n  channel = 'system';\n}\n\nconst rawMsg = String(err.message || err.description || 'n8n execution error');\nconst sanitizedMsg = rawMsg\n  .replace(/bearer\\s+[A-Za-z0-9\\-._~+/]+=*/gi, 'Bearer [REDACTED]')\n  .replace(/sk-[A-Za-z0-9_\\-]{10,}/g, '[REDACTED_KEY]')\n  .slice(0, 500);\n\nconst httpStatus = Number(err.httpCode || err.statusCode || 0) || null;\nconst errorCode = String(err.name || (httpStatus === 429 ? 'HTTP_429' : 'N8N_EXECUTION_ERROR')).toUpperCase().slice(0, 64);\n\nconst bodyObj = {\n  operation_type: opType,\n  source_channel: channel,\n  source_record_ref: execId,\n  workflow_id: wfId,\n  execution_id: execId,\n  error_code: errorCode,\n  diagnostic_message: sanitizedMsg,\n  http_status: httpStatus,\n  retryable_hint: httpStatus ? (httpStatus >= 500 || httpStatus === 429) : false,\n  idempotency_key: `exec:${wfId}:${execId}`,\n  safe_context: {\n    workflow_name: wfName,\n    node_name: String(err.node?.name || '').slice(0, 128),\n    http_status: httpStatus\n  }\n};\n\nconst body = JSON.stringify(bodyObj);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/failures/report';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\n\nreturn [{ json: { body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-02-normalize-error",
+      "name": "02 - Normalize and Sanitize Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/failures/report",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "fm-03-report-failure",
+      "name": "03 - Report Failure to FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        580,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "fm-10-schedule",
+      "name": "10 - Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/failures/due';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET.${path}.`).digest('hex');\nreturn [{ json: { ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-11-sign-due",
+      "name": "11 - Sign Fetch Due Retries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/failures/due",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        }
+      },
+      "id": "fm-12-fetch-due",
+      "name": "12 - Fetch Due Retries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        420
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first()?.json ?? {};\nconst list = Array.isArray(res.failures) ? res.failures : [];\nif (list.length === 0) return [];\nreturn list.filter(f => f && f.failure_id).map(f => ({ json: f }));"
+      },
+      "id": "fm-13-split-due",
+      "name": "13 - Split Due Failures",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "fm-14-batch",
+      "name": "14 - Process Failures Sequentially",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst f = $input.first().json;\nconst failureId = f.failure_id;\nconst path = `/api/v1/n8n/failures/${failureId}/claim`;\nconst body = JSON.stringify({ worker_id: 'n8n-workflow-06' });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { failure_id: failureId, claim_path: path, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-15-sign-claim",
+      "name": "15 - Sign Claim Retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.claim_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "fm-16-claim",
+      "name": "16 - Claim Retry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        420
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst f = $input.first().json;\nconst failureId = f.failure_id;\nconst path = `/api/v1/n8n/failures/${failureId}/recover`;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.`).digest('hex');\nreturn [{ json: { failure_id: failureId, recover_path: path, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-17-sign-recover",
+      "name": "17 - Sign Prepare Recovery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.recover_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        }
+      },
+      "id": "fm-18-recover",
+      "name": "18 - Prepare Domain Recovery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        420
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.recovery_action }}",
+                    "rightValue": "replay_stored_message_via_workflow_00",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "workflow_00"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.can_execute }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "domain_delegated"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "fm-19-route",
+      "name": "19 - Route Recovery Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2060,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7DpqDH9ickxCQH5I",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_id": "={{ $json.replay_payload.event_id }}",
+            "conversation_id": "={{ $json.replay_payload.conversation_id }}",
+            "input_channel": "={{ $json.replay_payload.input_channel }}",
+            "citizen_language": "={{ $json.replay_payload.citizen_language }}",
+            "citizen_message": "={{ $json.replay_payload.citizen_message }}",
+            "previous_messages": "={{ $json.replay_payload.previous_messages }}",
+            "already_asked_fields": "={{ $json.replay_payload.already_asked_fields }}",
+            "required_fields": "={{ $json.replay_payload.required_fields }}",
+            "evidence_metadata": "={{ $json.replay_payload.evidence_metadata }}",
+            "submitted_at": "={{ $json.replay_payload.submitted_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "fm-20-call-wf00",
+      "name": "20 - Invoke Workflow 00 Callable",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2300,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst raw = $input.first()?.json ?? {};\nconst aiOut = raw.structured_grievance || raw;\nconst plan = $('18 - Prepare Domain Recovery').item?.json ?? {};\nconst rp = plan.replay_payload || {};\nif (!aiOut.citizen_response && !aiOut.extracted_fields) {\n  throw new Error('Workflow 00 callable did not return a valid AI response.');\n}\nconst ef = aiOut.extracted_fields || {};\nconst structured = {};\nfor (const [k, v] of Object.entries(ef)) {\n  if (v === null || v === undefined) continue;\n  structured[k] = Array.isArray(v) ? v.join(', ') : String(v);\n}\nconst fu = aiOut.follow_up || {};\nconst bodyObj = {\n  event_id: rp.event_id || `retry-${plan.failure_id}`,\n  message_id: rp.message_id,\n  conversation_id: rp.conversation_id,\n  draft_id: rp.draft_id,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: String($execution.id || `exec-${Date.now()}`),\n  ai_provider: String(raw.provider || 'sarvam'),\n  ai_model: String(raw.actual_model || 'sarvam-105b-conversations'),\n  prompt_version: 'v1',\n  structured_grievance: structured,\n  citizen_response: String(aiOut.citizen_response || 'Thank you, we have recorded your details.'),\n  follow_up: (fu.field_key || fu.question) ? { field_key: fu.field_key || null, question_text: fu.question || null } : null,\n  missing_fields: Array.isArray(aiOut.missing_fields) ? aiOut.missing_fields : [],\n  uncertainty_notes: Array.isArray(aiOut.uncertainty_notes) ? aiOut.uncertainty_notes : [],\n  review_required: aiOut.review_required !== false,\n  usage: raw.usage || {}\n};\nconst body = JSON.stringify(bodyObj);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst path = '/api/v1/n8n/intake/ai-result';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { failure_id: plan.failure_id, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-20b-sign-ai-result",
+      "name": "20b - Sign Persist AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ai-result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "fm-20c-persist-ai-result",
+      "name": "20c - Persist AI Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        240
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst cur = $input.first()?.json ?? {};\nconst failureId = cur.failure_id || $('16 - Claim Retry').item?.json?.failure_id || $('14 - Process Failures Sequentially').item?.json?.failure_id;\nconst path = `/api/v1/n8n/failures/${failureId}/retry-result`;\nconst body = JSON.stringify({ success: true, resolution_note: 'Recovered cleanly via Workflow 06.' });\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { result_path: path, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-21-sign-success",
+      "name": "21 - Sign Retry Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst cur = $input.first()?.json ?? {};\nconst failureId = cur.failure_id || $('16 - Claim Retry').item?.json?.failure_id || $('14 - Process Failures Sequentially').item?.json?.failure_id;\nconst path = `/api/v1/n8n/failures/${failureId}/retry-result`;\nconst body = JSON.stringify({\n  success: false,\n  error_code: String(cur.error_code || 'RETRY_FAILED').slice(0, 64),\n  diagnostic_message: String(cur.message || cur.reason || 'Controlled retry failed.').slice(0, 500)\n});\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST.${path}.${body}`).digest('hex');\nreturn [{ json: { result_path: path, body, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "fm-22-sign-fail",
+      "name": "22 - Sign Retry Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://127.0.0.1:8011' + $json.result_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "fm-23-record-result",
+      "name": "23 - Record Retry Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "01 - Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Normalize and Sanitize Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Normalize and Sanitize Error": {
+      "main": [
+        [
+          {
+            "node": "03 - Report Failure to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 - Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "11 - Sign Fetch Due Retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Sign Fetch Due Retries": {
+      "main": [
+        [
+          {
+            "node": "12 - Fetch Due Retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Fetch Due Retries": {
+      "main": [
+        [
+          {
+            "node": "13 - Split Due Failures",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "13 - Split Due Failures": {
+      "main": [
+        [
+          {
+            "node": "14 - Process Failures Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 - Process Failures Sequentially": {
+      "main": [
+        [],
+        [
+          {
+            "node": "15 - Sign Claim Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15 - Sign Claim Retry": {
+      "main": [
+        [
+          {
+            "node": "16 - Claim Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16 - Claim Retry": {
+      "main": [
+        [
+          {
+            "node": "17 - Sign Prepare Recovery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "14 - Process Failures Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "17 - Sign Prepare Recovery": {
+      "main": [
+        [
+          {
+            "node": "18 - Prepare Domain Recovery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18 - Prepare Domain Recovery": {
+      "main": [
+        [
+          {
+            "node": "19 - Route Recovery Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "22 - Sign Retry Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "19 - Route Recovery Action": {
+      "main": [
+        [
+          {
+            "node": "20 - Invoke Workflow 00 Callable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "21 - Sign Retry Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "22 - Sign Retry Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20 - Invoke Workflow 00 Callable": {
+      "main": [
+        [
+          {
+            "node": "20b - Sign Persist AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "22 - Sign Retry Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20b - Sign Persist AI Result": {
+      "main": [
+        [
+          {
+            "node": "20c - Persist AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20c - Persist AI Result": {
+      "main": [
+        [
+          {
+            "node": "21 - Sign Retry Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "22 - Sign Retry Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21 - Sign Retry Success": {
+      "main": [
+        [
+          {
+            "node": "23 - Record Retry Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "22 - Sign Retry Failure": {
+      "main": [
+        [
+          {
+            "node": "23 - Record Retry Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "23 - Record Retry Result": {
+      "main": [
+        [
+          {
+            "node": "14 - Process Failures Sequentially",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

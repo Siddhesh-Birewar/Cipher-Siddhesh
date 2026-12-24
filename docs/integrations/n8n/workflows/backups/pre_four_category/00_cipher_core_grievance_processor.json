@@ -1,0 +1,966 @@
+{
+  "id": "aqNyJOxIWRKWgdrs",
+  "name": "00 - CIPHER Core Grievance Processor",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx"
+  },
+  "nodes": [
+    {
+      "id": "n00-trig",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n00-guard",
+      "name": "Normalize Envelope, Redaction & Channel Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const inp = $input.first().json || {};\nconst ch = String(inp.channel || 'web_portal');\nconst mode = String(inp.processing_mode || 'online').toLowerCase();\nif (['telegram','gmail','whatsapp'].includes(ch) && mode !== 'online') {\n  throw new Error('Messaging channels are strictly restricted to ONLINE Sarvam processing.');\n}\nconst intakeMode = String(inp.intake_mode || 'FREEFORM').toUpperCase() === 'GUIDED' ? 'GUIDED' : 'FREEFORM';\nconst action = String(inp.action || 'MESSAGE').toUpperCase();\nconst rawText = String(inp.message_text ?? inp.text ?? '').slice(0, 4000);\nconst sensRe = /\\b(upi\\s*pin|atm\\s*pin|mpin|otp|one[\\s-]*time[\\s-]*password|cvv|cvc|password|passcode)\\b/i;\nconst sensDetected = sensRe.test(rawText);\nconst safeText = sensDetected ? rawText.replace(sensRe, '[REDACTED_CREDENTIAL_TERM]') : rawText;\nconst lang = String(inp.source_language || inp.language_code || inp.preferred_language || 'en-IN');\nconst sessionId = String(inp.session_id || inp.conversation_id || '').trim();\nif (!sessionId) throw new Error('Normalized envelope requires session_id');\nreturn [{ json: { ...inp, session_id: sessionId, channel: ch, processing_mode: mode, intake_mode: intakeMode, action, message_id: String(inp.message_id || ''), idempotency_key: String(inp.idempotency_key || `${ch}:${sessionId}:${inp.message_id || 'msg'}`), safe_text: safeText, sensitive_credential_detected: sensDetected, language_code: lang, lock_token: `w00_${Date.now()}`, execution_id: String($execution.id || '') } }];"
+      }
+    },
+    {
+      "id": "n00-lock",
+      "name": "Acquire Session Lock (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        500,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.cipher_acquire_session_lock($1, $2, 45) AS lock_acquired;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id, $json.lock_token] }}"
+        }
+      }
+    },
+    {
+      "id": "n00-barrier",
+      "name": "Retrieve Session, Draft & Evidence Barrier",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        700,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.conversation_id AS session_id, c.session_state, c.draft_status, c.intake_mode, c.processing_mode, c.domain_code, c.grievance_id, c.preferred_language, c.preferred_language_code, c.field_provenance_json, c.current_question_key, c.collected_fields_json, c.citizen_name, c.citizen_email, COALESCE(NULLIF(c.draft_id, ''), gd.draft_id, 'draft_' || c.conversation_id) AS draft_id, gd.draft_version, gd.structured_grievance_json, gd.original_complaint_text, gd.normalized_complaint_text, (SELECT COUNT(*) FROM public.evidence_extractions ee JOIN public.evidence_records er ON er.evidence_id = ee.evidence_id  WHERE er.conversation_id = c.conversation_id AND ee.artifact_status IN ('PENDING','QUEUED','PROCESSING','FAILED_RETRYABLE','UNSUPPORTED','NEEDS_MANUAL_REVIEW')) AS blocking_artifacts FROM public.conversations c LEFT JOIN public.grievance_drafts gd ON gd.draft_id = COALESCE(NULLIF(c.draft_id, ''), 'draft_' || c.conversation_id) WHERE c.conversation_id = $1::text LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Envelope, Redaction & Channel Check').item.json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n00-action-route",
+      "name": "Route Action (MESSAGE / REVIEW / CONFIRM)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Envelope, Redaction & Channel Check').item.json.action }}",
+                    "rightValue": "REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "REVIEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Envelope, Redaction & Channel Check').item.json.action }}",
+                    "rightValue": "CONFIRM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONFIRM"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n00-persist-msg",
+      "name": "Persist Incoming Message Idempotently",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1120,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ensure_conv AS (  INSERT INTO public.conversations (conversation_id, draft_id, channel, external_user_id, external_chat_id, preferred_language, preferred_language_code, email_verification_status, state, state_version, draft_status, voice_response_enabled, intake_mode, session_state, processing_mode, domain_code, created_at, updated_at)   VALUES ($2::text, COALESCE(NULLIF($3::text, ''), 'draft_' || $2::text), $5::text, NULLIF($4::text, ''), COALESCE(NULLIF($4::text, ''), $2::text), $10::text, $10::text, 'unverified', 'active', 1, 'DRAFT', false, $11::text, 'NEW', $8::text, 'general_grievance', NOW(), NOW())   ON CONFLICT (conversation_id) DO NOTHING), ensure_draft AS (  INSERT INTO public.grievance_drafts (draft_id, conversation_id, telegram_chat_id, draft_version, original_complaint_text, normalized_complaint_text, structured_grievance_json, evidence_references_json, missing_fields_json, processing_status, citizen_confirmation_status, created_at, updated_at)   VALUES (COALESCE(NULLIF($3::text, ''), 'draft_' || $2::text), $2::text, COALESCE(NULLIF($4::text, ''), $2::text), 1, CASE WHEN $9::text ~ '^(mode:|confirm:|lang:|/)' THEN '' ELSE $9::text END, '', '{}', '[]', '[]', 'DRAFT', 'PENDING', NOW(), NOW())   ON CONFLICT (draft_id) DO NOTHING) INSERT INTO public.intake_messages (message_id, conversation_id, draft_id, citizen_id, channel, external_account_id, external_message_id, role, input_type, processing_mode, original_text, selected_language, processing_status, processing_attempts, created_at) VALUES ($1::text, $2::text, COALESCE(NULLIF($3::text, ''), 'draft_' || $2::text), NULLIF($4::text, ''), $5::text, $6::text, $7::text, 'citizen', 'text', $8::text, $9::text, $10::text, 'RECEIVED', 1, NOW()) ON CONFLICT (channel, external_account_id, external_message_id) WHERE channel IS NOT NULL AND external_account_id IS NOT NULL AND external_message_id IS NOT NULL DO NOTHING RETURNING message_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Envelope, Redaction & Channel Check').item.json.message_id || ('msg_' + $execution.id), $('Normalize Envelope, Redaction & Channel Check').item.json.session_id, $json.draft_id || '', $('Normalize Envelope, Redaction & Channel Check').item.json.citizen_id || '', $('Normalize Envelope, Redaction & Channel Check').item.json.channel, $('Normalize Envelope, Redaction & Channel Check').item.json.channel + ':default', $('Normalize Envelope, Redaction & Channel Check').item.json.message_id || ('msg_' + $execution.id), $('Normalize Envelope, Redaction & Channel Check').item.json.processing_mode, $('Normalize Envelope, Redaction & Channel Check').item.json.safe_text, $('Normalize Envelope, Redaction & Channel Check').item.json.language_code, $('Normalize Envelope, Redaction & Channel Check').item.json.intake_mode] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n00-ctrl",
+      "name": "Prepare Control Intent & Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const env = $('Normalize Envelope, Redaction & Channel Check').item.json;\nconst b = $('Retrieve Session, Draft & Evidence Barrier').item.json || {};\nconst authLangCode = String(b.preferred_language_code || env.language_code || 'en-IN');\nconst authLangName = String(b.preferred_language || 'English');\nconst raw = String(env.safe_text || '').trim();\nlet existing = {};\ntry { existing = JSON.parse(b.collected_fields_json || b.structured_grievance_json || '{}') || {}; } catch { existing = {}; }\nconst mode = env.action === 'SELECT_MODE' ? env.intake_mode : (b.intake_mode === 'GUIDED' ? 'GUIDED' : (env.intake_mode === 'GUIDED' ? 'GUIDED' : 'FREEFORM'));\nconst MANDATORY = [\n  { key: 'incident_description', label: 'Problem description', prompt: 'What problem are you facing? Please describe what happened.' },\n  { key: 'location', label: 'Location and nearby landmark', prompt: 'Where exactly is this problem occurring? Please share the area, road or building name, and a nearby landmark.' },\n  { key: 'incident_duration', label: 'Issue duration or date', prompt: 'Since when have you been facing this problem?' },\n  { key: 'requested_resolution', label: 'Requested resolution', prompt: 'What action would you like the concerned department to take?' },\n  { key: 'citizen_name', label: 'Your full name', prompt: 'What is your full name for the grievance record?' },\n  { key: 'citizen_phone', label: 'Contact mobile number', prompt: 'What mobile number should the concerned department use to contact you about this complaint?' }\n];\nfunction valOf(f, k) { const e = f[k]; return e && typeof e === 'object' ? String(e.value_text || '').trim() : String(e || '').trim(); }\nconst NON_NAMES = new Set(['concerned','that','the','this','phone','mobile','email','gmail','grievance','complaint','stolen','missing','misused','facing','reporting','writing','calling','having','worried','willing','unable','not','here','from','with','for','and','but','about','regarding','near','yesterday','today','please','help','register','investigate','recover','department','police','online','paytm','mode','freeform','guided']);\nfunction isValidPersonName(v) {\n  const c = String(v || '').trim().replace(/^[\\s.,;:\"']+|[\\s.,;:\"']+$/g, '').replace(/\\s+/g, ' ');\n  if (!c || c.length < 2 || c.length > 64 || c.includes('@') || /\\d/.test(c) || c.startsWith('/')) return false;\n  const w = c.split(' ');\n  if (w.length > 4) return false;\n  if (w.some(x => NON_NAMES.has(x.toLowerCase().replace(/[.,]/g, '')))) return false;\n  return true;\n}\nfunction isValidLocation(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 3) return false;\n  if (/^(?:my\\s+area|in\\s+my\\s+area|this\\s+area|the\\s+area|our\\s+area|nearby|local\\s+area|unknown|n\\/a|not\\s+(?:provided|mentioned|specified))$/i.test(c)) return false;\n  if (/\\b(?:citizen'?s\\s+area|in\\s+my\\s+area|my\\s+area|a\\s+public\\s+playground)\\b/i.test(c) && !/,|\\b(?:road|street|nagar|colony|sector|ward|chowk|marg|lane|park|garden|mall|station|pune|mumbai|delhi|bangalore|village|town|city)\\b/i.test(c)) return false;\n  return true;\n}\nfunction isValidDuration(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 3) return false;\n  if (/^(?:quite\\s+some\\s+time|for\\s+quite\\s+some\\s+time|some\\s+time|for\\s+some\\s+time|a\\s+while|long\\s+time|since\\s+long|recently|many\\s+days|few\\s+days|several\\s+days|unknown|n\\/a|not\\s+(?:provided|mentioned|specified))$/i.test(c)) return false;\n  return true;\n}\nfunction isValidDesc(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 15 || c.startsWith('/') || /^(mode:|confirm:|lang:)/i.test(c)) return false;\n  if (/^(?:give|show|send|view|check)\\s+(?:me\\s+)?(?:my\\s+)?(?:grievance|griviance|complaint|summary|draft|details)\\b/i.test(c)) return false;\n  if (/^[\\w.+-]+@[\\w-]+\\.[\\w.-]+$/.test(c)) return false;\n  const noEmail = c.replace(/\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b/g, '').replace(/(?:\\+?91[\\s-]?)?[6-9]\\d{9}/g, '').trim();\n  if (/^(?:my\\s+)?(?:e?-?mail|gmail|phone|mobile|contact|number|name)\\s*(?:is|:|-)/i.test(c) && noEmail.split(/\\s+/).length < 6) return false;\n  if (/@/.test(c) && noEmail.split(/\\s+/).length < 5) return false;\n  return c.split(/\\s+/).length >= 3;\n}\nfunction validateComp(f) {\n  const missing = []; const cap = {};\n  for (const s of MANDATORY) {\n    const v = valOf(f, s.key);\n    if (!v) { missing.push(s); continue; }\n    if (s.key === 'incident_description' && !isValidDesc(v)) {\n      missing.push({ key: s.key, label: s.label, prompt: 'Your grievance description appears incomplete or contains contact details instead of the issue. Could you briefly describe what happened?' });\n      continue;\n    }\n    if (s.key === 'location' && !isValidLocation(v)) {\n      missing.push({ key: s.key, label: s.label, prompt: 'Please share the specific location (area, road, or nearby landmark) where this problem is occurring.' });\n      continue;\n    }\n    if (s.key === 'incident_duration' && !isValidDuration(v)) {\n      missing.push({ key: s.key, label: s.label, prompt: 'Since when (approximate number of days/weeks/months or start date) has this issue been occurring?' });\n      continue;\n    }\n    if (s.key === 'citizen_name' && !isValidPersonName(v)) {\n      missing.push({ key: s.key, label: s.label, prompt: 'I could not identify your full name from the information provided. Could you please share your full name?' });\n      continue;\n    }\n    if (s.key === 'citizen_phone') {\n      const m = v.replace(/[\\s()-]+/g, '').match(/(?:\\+?91)?([6-9]\\d{9})$/);\n      if (!m) { missing.push({ key: s.key, label: s.label, prompt: 'That mobile number does not look valid. Please share a 10-digit mobile number (for example, 9876543210).' }); continue; }\n      cap[s.key] = m[1];\n    } else { cap[s.key] = v; }\n  }\n  for (const ok of ['category','responsible_department','impact','citizen_email','supporting_evidence']) { const v = valOf(f, ok); if (v) cap[ok] = v; }\n  return { is_complete: missing.length === 0, missing, next_key: missing[0]?.key || null, next_prompt: missing[0]?.prompt || null, captured: cap };\n}\nfunction buildSummary(f) {\n  const c = validateComp(f).captured;\n  const lines = [\n    'Grievance Summary',\n    `- Problem: ${c.incident_description || ''}`,\n    `- Category: ${c.category || 'General Public Grievance'}`,\n    `- Location: ${c.location || ''}`,\n    `- Issue duration: ${c.incident_duration || ''}`\n  ];\n  if (c.impact) lines.push(`- Impact: ${c.impact}`);\n  lines.push(`- Responsible department: ${c.responsible_department || 'Concerned Grievance Redressal Officer'}`);\n  lines.push(`- Requested resolution: ${c.requested_resolution || ''}`);\n  lines.push(`- Citizen name: ${c.citizen_name || ''}`);\n  lines.push(`- Contact number: ${c.citizen_phone || ''}`);\n  lines.push(`- Email: ${c.citizen_email || 'Optional — not provided'}`);\n  lines.push(`- Supporting evidence: ${c.supporting_evidence || 'Optional — not provided'}`);\n  lines.push('');\n  lines.push(env.channel === 'gmail' ? 'Please review the details above. Reply to this email with CONFIRM to register this grievance, EDIT to update details, or SAVE FOR LATER to pause.' : 'Please review the details above and choose Confirm and Submit to register this grievance.');\n  return lines.join('\\n');\n}\nconst reviewKb = { inline_keyboard: [[{ text: 'Confirm and Submit', callback_data: 'confirm:submit' }], [{ text: 'Edit Details', callback_data: 'confirm:edit' }, { text: 'Save for Later', callback_data: 'confirm:pause' }]] };\nconst comp = validateComp(existing);\nlet fast = null;\nif (raw === 'mode:guided') {\n  fast = comp.is_complete\n    ? { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb }\n    : { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Guided Grievance Registration selected.\\n\\n' + comp.next_prompt };\n} else if ((Array.isArray(env.artifact_ids) && env.artifact_ids.length > 0 && (!raw || raw === '[Supporting documents uploaded]' || raw === '[Voice message uploaded]')) || raw === '[Evidence extraction completed]') {\n  const blk = Number(b.blocking_artifacts || 0);\n  if (blk > 0) {\n    const ackMsg = raw === '[Voice message uploaded]'\n      ? 'Thank you. Your voice message has been received and is being transcribed. I will reply shortly.'\n      : 'Thank you. Your supporting document(s) have been received and are being processed. I will update your grievance draft shortly.';\n    fast = { session_state: 'PROCESSING_ARTIFACTS', draft_status: b.draft_status || 'ACTIVE', current_question_key: comp.next_key, reply_text: ackMsg };\n  } else {\n    existing.supporting_evidence = { value_text: 'Supporting document(s) attached and processed', value_status: 'PROVIDED', source: 'citizen' };\n    const c2 = validateComp(existing);\n    fast = c2.is_complete\n      ? { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb }\n      : { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: c2.next_key, reply_text: 'Thank you. Your supporting document(s) have been processed.\\n\\n' + c2.next_prompt };\n  }\n} else if (raw === 'mode:freeform') {\n  fast = { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Explain My Grievance selected.\\n\\nPlease describe your grievance in your own words, including what happened, where it occurred, since when, and what action you are requesting.' };\n} else if (env.sensitive_credential_detected) {\n  const pq = comp.next_prompt || 'Please review your grievance summary above.';\n  fast = { session_state: b.session_state && b.session_state !== 'NEW' ? b.session_state : 'AWAITING_DETAILS', draft_status: b.draft_status || 'ACTIVE', current_question_key: comp.next_key, reply_text: 'For your safety, please do not share PINs, OTPs, passwords, or other private credentials. I have ignored that information. We can continue with your grievance.\\n\\n' + pq };\n} else if (raw === 'confirm:pause' || /\\b(not\\s+now|do\\s+not\\s+want\\s+to\\s+file|don'?t\\s+want\\s+to\\s+file|save\\s+for\\s+later|pause)\\b/i.test(raw)) {\n  fast = { session_state: 'AWAITING_DETAILS', draft_status: 'PAUSED', current_question_key: comp.next_key, reply_text: \"Your grievance draft has been saved. You can resume anytime by sending 'File my grievance' or 'Resume'.\" };\n} else if (/\\b(cancel\\s+grievance|discard\\s+draft|delete\\s+my\\s+draft)\\b/i.test(raw)) {\n  fast = { session_state: 'CANCELLED', draft_status: 'CANCELLED', current_question_key: null, reply_text: 'Your grievance draft has been cancelled. Send /start whenever you wish to begin a new grievance.' };\n} else if (raw === 'confirm:resume' || /^(?:resume|continue|continue\\s+grievance|file\\s+my\\s+grievance|resume\\s+my\\s+grievance)$/i.test(raw)) {\n  fast = comp.is_complete\n    ? { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb }\n    : { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Welcome back. I have restored your saved grievance draft.\\n\\n' + comp.next_prompt };\n} else if (raw === 'confirm:edit') {\n  fast = { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: 'edit_choice', reply_text: 'Sure. Please tell me which detail you would like to update (for example: Problem, Location, Duration, Resolution, Name, Mobile number, or Email) and the new value.' };\n} else if (/\\b(?:give|show|send|view|check)\\s+(?:me\\s+)?(?:my\\s+)?(?:grievance|griviance|complaint|summary|draft|details)\\b/i.test(raw)) {\n  fast = comp.is_complete\n    ? { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb }\n    : { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Here is what I have so far.\\n\\n' + comp.next_prompt };\n} else if (/\\b(what\\s+(?:more|else|other)?\\s*(?:required\\s+)?details\\s+(?:are\\s+)?(?:needed|missing|required)|what\\s+is\\s+missing|remaining\\s+details)\\b/i.test(raw)) {\n  if (comp.is_complete) {\n    fast = { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb };\n  } else {\n    const list = comp.missing.map(m => '- ' + m.label).join('\\n');\n    fast = { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Here are the remaining details needed for your grievance:\\n' + list + '\\n\\n' + comp.next_prompt };\n  }\n} else if (env.channel === 'gmail' && /^(?:confirm(?:\\s+and\\s+submit)?|yes,?\\s*confirm|submit\\s+grievance)[.!]?$/i.test(raw)) {\n  fast = comp.is_complete\n    ? { session_state: 'AWAITING_CONFIRMATION', draft_status: 'ACTIVE', current_question_key: null, reply_text: buildSummary(existing), reply_markup: reviewKb }\n    : { session_state: 'AWAITING_DETAILS', draft_status: 'ACTIVE', current_question_key: comp.next_key, reply_text: 'Your grievance draft is not ready for final confirmation yet.\\n\\n' + comp.next_prompt };\n}\nif (fast) {\n  return [{ json: { skip_llm: true, session_id: env.session_id, draft_id: String(b.draft_id || ('draft_' + env.session_id)), channel: env.channel, processing_mode: env.processing_mode, intake_mode: mode, session_state: fast.session_state, draft_status: fast.draft_status, current_question_key: fast.current_question_key, provisional: true, requires_confirmation: true, sensitive_credential_detected: env.sensitive_credential_detected, communication_language: authLangCode, preferred_language: authLangName, domain_code: String(b.domain_code || 'general_grievance'), draft_version: Number(b.draft_version || 1), blocking_artifacts: Number(b.blocking_artifacts || 0), missing_fields: comp.missing.map(m => m.key), contradictions: [], reply_text: fast.reply_text, reply_markup: fast.reply_markup || null, collected_fields: existing, extracted: comp.captured, original_complaint_text: b.original_complaint_text || '', normalized_complaint_text: b.normalized_complaint_text || '' } }];\n}\nreturn [{ json: { skip_llm: false, session_id: env.session_id, channel: env.channel, processing_mode: env.processing_mode, intake_mode: mode, existing_fields: existing, current_question_key: b.current_question_key || comp.next_key || null, safe_text: raw, language_code: authLangCode, preferred_language: authLangName, domain_code: String(b.domain_code || 'general_grievance'), captured_summary: JSON.stringify(comp.captured) } }];"
+      }
+    },
+    {
+      "id": "n00-skip-llm",
+      "name": "Skip AI For Deterministic Control?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        420
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.skip_llm ? 'skip' : 'ai' }}",
+                    "rightValue": "skip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "skip"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n00-mode-route",
+      "name": "Route Online Sarvam vs Local Ollama",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1460,
+        500
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Envelope, Redaction & Channel Check').item.json.processing_mode }}",
+                    "rightValue": "local",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "local"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n00-local-llm",
+      "name": "Call Portal Local Ollama (qwen3:8b)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "options": {
+          "timeout": 90000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen3:8b', stream: false, format: 'json', messages: [{ role: 'system', content: 'You are CIPHER Local Intake Assistant. Return strict JSON with action, updated_fields, detected_domain, missing_fields, contradictions, localized_question, assistant_message, ready_for_review. Never invent facts or repeat PINs/OTPs/passwords.' }, { role: 'user', content: $('Normalize Envelope, Redaction & Channel Check').item.json.safe_text }] }) }}"
+      }
+    },
+    {
+      "id": "n00-if-trans",
+      "name": "Needs English Translation?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1540,
+        340
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Control Intent & Context').item.json.language_code.startsWith('en') ? 'english' : 'non_english' }}",
+                    "rightValue": "non_english",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "non_english"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n00-trans",
+      "name": "Sarvam Translation (English Normalization & Citizen Reply)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1740,
+        260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: $('Prepare Control Intent & Context').item.json.safe_text.slice(0, 1900) || 'Hello', source_language_code: $('Prepare Control Intent & Context').item.json.language_code || 'hi-IN', target_language_code: 'en-IN', model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n00-sarvam",
+      "name": "Call Sarvam AI (/v2/chat/completions)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1960,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/v2/chat/completions",
+        "options": {
+          "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'sarvam-105b-conversations', temperature: 0.1, max_tokens: 1200, messages: [{ role: 'system', content: 'You are CIPHER Citizen Grievance Extraction Assistant. Extract ONLY supported grievance facts from the citizen message into strict JSON with keys: incident_description, category, location, incident_duration, impact, responsible_department, requested_resolution, citizen_name, citizen_phone, citizen_email, detected_domain. Only populate location if a specific street, area, landmark, or city is stated (never \"my area\" or \"citizen area\"). Only populate incident_duration if a specific duration or date is stated (never \"quite some time\"). NEVER switch into payment-platform support. NEVER invent values not stated. NEVER include PINs, OTPs, CVVs, or passwords.' }, { role: 'user', content: 'Mode: ' + $('Prepare Control Intent & Context').item.json.intake_mode + '\\nSelected language: ' + $('Prepare Control Intent & Context').item.json.language_code + '\\nPending question field: ' + $('Prepare Control Intent & Context').item.json.current_question_key + '\\nAlready captured fields: ' + $('Prepare Control Intent & Context').item.json.captured_summary + '\\nOriginal citizen message: ' + $('Prepare Control Intent & Context').item.json.safe_text + ($json.translated_text ? '\\nEnglish normalized message: ' + $json.translated_text : '') }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam LLM"
+        }
+      }
+    },
+    {
+      "id": "n00-val",
+      "name": "Validate Provisional Schema & Merge Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const env = $('Normalize Envelope, Redaction & Channel Check').item.json;\nconst ctrl = $('Prepare Control Intent & Context').item.json;\nconst barrier = $('Retrieve Session, Draft & Evidence Barrier').item.json || {};\nconst raw = $input.first().json || {};\nconst blocking = Number(barrier.blocking_artifacts || 0);\nconst contentStr = (raw.choices && raw.choices[0]?.message?.content) || raw.message?.content || '{}';\nlet llmParsed = {};\ntry {\n  const cleaned = typeof contentStr === 'string' ? contentStr.replace(/^```json\\s*|\\s*```$/g, '').trim() : contentStr;\n  llmParsed = typeof cleaned === 'string' ? JSON.parse(cleaned) : (cleaned || {});\n} catch { llmParsed = {}; }\nconst srcObj = (llmParsed.updated_fields && typeof llmParsed.updated_fields === 'object') ? { ...llmParsed, ...llmParsed.updated_fields } : llmParsed;\nlet transInput = '';\ntry { transInput = String($('Sarvam Translation (English Normalization & Citizen Reply)').item.json.translated_text || '').trim(); } catch { transInput = ''; }\nconst rawCitizenText = String(ctrl.safe_text || '').trim();\nconst text = transInput || rawCitizenText;\nconst pendingKey = ctrl.current_question_key || 'incident_description';\nconst NON_NAMES = new Set(['concerned','that','the','this','phone','mobile','email','gmail','grievance','complaint','stolen','missing','misused','facing','reporting','writing','calling','having','worried','willing','unable','not','here','from','with','for','and','but','about','regarding','near','yesterday','today','please','help','register','investigate','recover','department','police','online','paytm','mode','freeform','guided']);\nfunction isValidPersonName(v) {\n  const c = String(v || '').trim().replace(/^[\\s.,;:\"']+|[\\s.,;:\"']+$/g, '').replace(/\\s+/g, ' ');\n  if (!c || c.length < 2 || c.length > 64 || c.includes('@') || /\\d/.test(c) || c.startsWith('/')) return false;\n  const w = c.split(' ');\n  if (w.length > 4) return false;\n  if (w.some(x => NON_NAMES.has(x.toLowerCase().replace(/[.,]/g, '')))) return false;\n  return true;\n}\nfunction isValidLocation(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 3) return false;\n  if (/^(?:my\\s+area|in\\s+my\\s+area|this\\s+area|the\\s+area|our\\s+area|nearby|local\\s+area|unknown|n\\/a|not\\s+(?:provided|mentioned|specified))$/i.test(c)) return false;\n  if (/\\b(?:citizen'?s\\s+area|in\\s+my\\s+area|my\\s+area|a\\s+public\\s+playground)\\b/i.test(c) && !/,|\\b(?:road|street|nagar|colony|sector|ward|chowk|marg|lane|park|garden|mall|station|pune|mumbai|delhi|bangalore|village|town|city)\\b/i.test(c)) return false;\n  return true;\n}\nfunction isValidDuration(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 3) return false;\n  if (/^(?:quite\\s+some\\s+time|for\\s+quite\\s+some\\s+time|some\\s+time|for\\s+some\\s+time|a\\s+while|long\\s+time|since\\s+long|recently|many\\s+days|few\\s+days|several\\s+days|unknown|n\\/a|not\\s+(?:provided|mentioned|specified))$/i.test(c)) return false;\n  return true;\n}\nfunction isValidDesc(v) {\n  const c = String(v || '').trim().replace(/\\s+/g, ' ');\n  if (!c || c.length < 15 || c.startsWith('/') || /^(mode:|confirm:|lang:)/i.test(c)) return false;\n  if (/^(?:give|show|send|view|check)\\s+(?:me\\s+)?(?:my\\s+)?(?:grievance|griviance|complaint|summary|draft|details)\\b/i.test(c)) return false;\n  if (/^[\\w.+-]+@[\\w-]+\\.[\\w.-]+$/.test(c)) return false;\n  const noEmail = c.replace(/\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b/g, '').replace(/(?:\\+?91[\\s-]?)?[6-9]\\d{9}/g, '').trim();\n  if (/^(?:my\\s+)?(?:e?-?mail|gmail|phone|mobile|contact|number|name)\\s*(?:is|:|-)/i.test(c) && noEmail.split(/\\s+/).length < 6) return false;\n  if (/@/.test(c) && noEmail.split(/\\s+/).length < 5) return false;\n  return c.split(/\\s+/).length >= 3;\n}\nconst det = {};\nconst lbls = {\n  category: /(?:^|\\n)\\s*\\*{0,2}Grievance\\s+Category\\s*:?\\*{0,2}\\s*(.+)/i,\n  location: /(?:^|\\n)\\s*\\*{0,2}(?:Incident\\s+)?Location\\s*:?\\*{0,2}\\s*(.+)/i,\n  incident_duration: /(?:^|\\n)\\s*\\*{0,2}(?:Issue\\s+Duration|Incident\\s+Time|Duration|Since\\s+When)\\s*:?\\*{0,2}\\s*(.+)/i,\n  responsible_department: /(?:^|\\n)\\s*\\*{0,2}Responsible\\s+Department\\s*:?\\*{0,2}\\s*(.+)/i,\n  requested_resolution: /(?:^|\\n)\\s*\\*{0,2}Requested\\s+Resolution\\s*:?\\*{0,2}\\s*(.+)/i,\n  citizen_name: /(?:^|\\n)\\s*\\*{0,2}(?:Name|Full\\s+Name)\\s*:?\\*{0,2}\\s*(.+)/i,\n  citizen_email: /(?:^|\\n)\\s*\\*{0,2}Email\\s*:?\\*{0,2}\\s*(.+)/i\n};\nfor (const [k, re] of Object.entries(lbls)) { const m = text.match(re); if (m && m[1].trim()) det[k] = m[1].trim().replace(/\\.$/, ''); }\nif (det.citizen_name && !isValidPersonName(det.citizen_name)) delete det.citizen_name;\nconst pm = text.match(/(?:\\+?91[\\s-]?)?([6-9](?:[\\s-]?\\d){9})\\b/);\nif (pm) det.citizen_phone = pm[1].replace(/[\\s-]+/g, '');\nconst em = text.match(/\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b/);\nif (em) det.citizen_email = em[0];\nif (!det.citizen_name) {\n  const nm = text.match(/(?:my\\s+name\\s+is|full\\s+name\\s*[-:]|name\\s*[-:])\\s*([A-Z][A-Za-z .'-]{1,60})/i);\n  if (nm) {\n    const cand = nm[1].split(/[.,;\\n]|\\b(?:phone|mobile|email|gmail|number)\\b/i)[0].trim();\n    if (isValidPersonName(cand)) det.citizen_name = cand;\n  } else if (pendingKey === 'citizen_name' && !pm && !em && isValidPersonName(text)) {\n    det.citizen_name = text;\n  }\n}\nif (!det.incident_duration) {\n  const dm = text.match(/(?:for\\s+the\\s+past|for|since|past|last|from|on)\\s+(\\d+\\s+(?:day|days|week|weeks|month|months|year|years)|\\d{1,2}\\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{4}|yesterday(?:\\s+evening|\\s+morning|\\s+night)?|today|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})/i);\n  if (dm) det.incident_duration = dm[1].trim();\n  else if (/\\byesterday\\s+evening\\b/i.test(text)) det.incident_duration = 'Yesterday evening';\n}\nif (!det.location) {\n  const lm = text.match(/\\b(?:from|in|at|near)\\s+([A-Z][A-Za-z0-9 ,.-]{2,80}?)(?=\\s*(?:,|for\\s+the\\s+past|\\.|have\\s+not|has\\s+not|$))/);\n  if (lm && text.length > 25) det.location = lm[1].replace(/[ ,.]+$/, '');\n}\nif (!det.requested_resolution) {\n  const flatText = text.replace(/\\s+/g, ' ');\n  const rm = flatText.match(/\\b(?:request(?:ing)?(?:\\s+the\\s+[A-Za-z ]+)?\\s+to|please)\\s+([^.]{8,180})/i);\n  if (rm && !/begin the grievance intake/i.test(rm[1])) det.requested_resolution = rm[1].replace(/[ .]+$/, '');\n}\nif (pendingKey && !det[pendingKey]) {\n  if (pendingKey === 'incident_description' && !em && !pm && isValidDesc(text)) det.incident_description = text;\n  else if (['location','incident_duration','requested_resolution','citizen_phone'].includes(pendingKey)) det[pendingKey] = text;\n}\nif (!det.incident_description && text.length >= 45 && !(pm && text.length < 90) && !(em && text.length < 90) && isValidDesc(text)) det.incident_description = text;\nconst merged = JSON.parse(JSON.stringify(ctrl.existing_fields || {}));\nif (merged.incident_description && !isValidDesc(merged.incident_description.value_text)) delete merged.incident_description;\nif (merged.citizen_name && !isValidPersonName(merged.citizen_name.value_text)) delete merged.citizen_name;\nconst allowed = ['incident_description','category','location','incident_duration','impact','responsible_department','requested_resolution','citizen_name','citizen_phone','citizen_email'];\nconst newly = [];\nfor (const k of allowed) {\n  let v = det[k] || (srcObj[k] != null ? String(srcObj[k]).trim() : '');\n  if (k === 'citizen_name' && v && !isValidPersonName(v)) v = '';\n  if (k === 'location' && v && !isValidLocation(v)) v = '';\n  if (k === 'incident_duration' && v && !isValidDuration(v)) v = '';\n  if (k === 'incident_description' && v && !isValidDesc(v)) v = '';\n  if (k === 'citizen_email' && v && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/.test(v)) v = '';\n  if (v) {\n    const prev = merged[k]?.value_text;\n    if (!prev || prev.toLowerCase() !== v.toLowerCase()) newly.push(k);\n    merged[k] = { value_text: v, value_status: 'PROVIDED', source: det[k] ? 'citizen' : 'extracted' };\n  }\n}\nif (!merged.citizen_email?.value_text && env.channel === 'gmail' && env.sender_email && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/.test(String(env.sender_email).trim())) {\n  merged.citizen_email = { value_text: String(env.sender_email).trim(), value_status: 'PROVIDED', source: 'channel_sender' };\n}\nconst descBasis = String(merged.incident_description?.value_text || text || '').toLowerCase();\nif ((!merged.category?.value_text || newly.includes('incident_description')) && descBasis) {\n  let cat = 'General Public Grievance', dept = 'Concerned Grievance Redressal Officer';\n  if (/upi|bank|fraud|scam|debited|cheated|payment\\s+fraud/i.test(descBasis)) { cat = 'Financial / Cyber Grievance'; dept = 'Cyber Crime & Banking Grievance Cell'; }\n  else if (/theft|stolen|police|crime|robbery|assault|harassment/i.test(descBasis)) { cat = 'Crime – Theft'; dept = 'Police Department'; }\n  else if (/streetlight|street light|lamp|electric|power/i.test(descBasis)) { cat = 'Electricity / Streetlight Maintenance'; dept = 'Municipal Corporation – Electrical Department'; }\n  else if (/water|pipe|sewage|drain|pothole|road|garbage|waste|sanitation/i.test(descBasis)) { cat = 'Civic & Public Utilities'; dept = 'Municipal Corporation – Public Works / Utilities'; }\n  if (!det.category) merged.category = { value_text: cat, value_status: 'PROVIDED', source: 'classifier' };\n  if (!det.responsible_department) merged.responsible_department = { value_text: dept, value_status: 'PROVIDED', source: 'classifier' };\n}\nconst MANDATORY = [\n  { key: 'incident_description', label: 'problem description', prompt: 'What problem are you facing? Please describe what happened.' },\n  { key: 'location', label: 'location', prompt: 'Where exactly is this problem occurring? Please share the area, road or building name, and a nearby landmark.' },\n  { key: 'incident_duration', label: 'issue duration', prompt: 'Since when have you been facing this problem?' },\n  { key: 'requested_resolution', label: 'requested resolution', prompt: 'What action would you like the concerned department to take?' },\n  { key: 'citizen_name', label: 'name', prompt: 'What is your full name for the grievance record?' },\n  { key: 'citizen_phone', label: 'mobile number', prompt: 'What mobile number should the concerned department use to contact you about this complaint?' }\n];\nconst missing = []; const cap = {};\nfor (const s of MANDATORY) {\n  const v = String(merged[s.key]?.value_text || '').trim();\n  if (!v) { missing.push(s); continue; }\n  if (s.key === 'incident_description' && !isValidDesc(v)) {\n    missing.push({ key: s.key, label: s.label, prompt: 'Your grievance description appears incomplete or contains contact details instead of the issue. Could you briefly describe what happened?' });\n    continue;\n  }\n  if (s.key === 'location' && !isValidLocation(v)) {\n    missing.push({ key: s.key, label: s.label, prompt: 'Please share the specific location (area, road, or nearby landmark) where this problem is occurring.' });\n    continue;\n  }\n  if (s.key === 'incident_duration' && !isValidDuration(v)) {\n    missing.push({ key: s.key, label: s.label, prompt: 'Since when (approximate number of days/weeks/months or start date) has this issue been occurring?' });\n    continue;\n  }\n  if (s.key === 'citizen_name' && !isValidPersonName(v)) {\n    missing.push({ key: s.key, label: s.label, prompt: 'I could not identify your full name from the information provided. Could you please share your full name?' });\n    continue;\n  }\n  if (s.key === 'citizen_phone') {\n    const m = v.replace(/[\\s()-]+/g, '').match(/(?:\\+?91)?([6-9]\\d{9})$/);\n    if (!m) { missing.push({ key: s.key, label: s.label, prompt: 'That mobile number does not look valid. Please share a 10-digit mobile number (for example, 9876543210).' }); continue; }\n    cap[s.key] = m[1]; merged[s.key].value_text = m[1];\n  } else { cap[s.key] = v; }\n}\nfor (const ok of ['category','responsible_department','impact','citizen_email','supporting_evidence']) { const v = String(merged[ok]?.value_text || '').trim(); if (v) cap[ok] = v; }\nconst isComplete = missing.length === 0 && blocking === 0;\nlet replyText = ''; let replyMarkup = null; let nextState = 'AWAITING_DETAILS'; let nextKey = missing[0]?.key || null;\nif (blocking > 0) {\n  nextState = 'PROCESSING_ARTIFACTS';\n  replyText = 'Thank you. Your supporting evidence is still being processed, and I will update you shortly.';\n} else if (isComplete) {\n  nextState = 'AWAITING_CONFIRMATION';\n  const lines = ['Grievance Summary', `- Problem: ${cap.incident_description || ''}`, `- Category: ${cap.category || 'General Public Grievance'}`, `- Location: ${cap.location || ''}`, `- Issue duration: ${cap.incident_duration || ''}`];\n  if (cap.impact) lines.push(`- Impact: ${cap.impact}`);\n  lines.push(`- Responsible department: ${cap.responsible_department || 'Concerned Grievance Redressal Officer'}`);\n  lines.push(`- Requested resolution: ${cap.requested_resolution || ''}`);\n  lines.push(`- Citizen name: ${cap.citizen_name || ''}`);\n  lines.push(`- Contact number: ${cap.citizen_phone || ''}`);\n  lines.push(`- Email: ${cap.citizen_email || 'Optional — not provided'}`);\n  lines.push(`- Supporting evidence: ${cap.supporting_evidence || 'Optional — not provided'}`);\n  lines.push(''); lines.push(env.channel === 'gmail' ? 'Please review the details above. Reply to this email with CONFIRM to register this grievance, EDIT to update details, or SAVE FOR LATER to pause.' : 'Please review the details above and choose Confirm and Submit to register this grievance.');\n  replyText = lines.join('\\n');\n  replyMarkup = { inline_keyboard: [[{ text: 'Confirm and Submit', callback_data: 'confirm:submit' }], [{ text: 'Edit Details', callback_data: 'confirm:edit' }, { text: 'Save for Later', callback_data: 'confirm:pause' }]] };\n} else {\n  const lblMap = Object.fromEntries(MANDATORY.map(m => [m.key, m.label]));\n  const capLabels = newly.map(k => lblMap[k]).filter(Boolean);\n  const ack = capLabels.length ? `Thank you. I have recorded your ${capLabels.join(', ')}.\\n\\n` : '';\n  if (missing.length > 1) {\n    const mList = missing.map(m => '- ' + m.label).join('\\n');\n    replyText = ack + 'To complete your grievance, please provide the following missing details:\\n' + mList + '\\n\\n' + missing[0].prompt;\n  } else {\n    replyText = ack + missing[0].prompt;\n  }\n}\nconst langCode = String(ctrl.language_code || env.language_code || 'en-IN');\nconst validOrigCandidate = isValidDesc(rawCitizenText) ? rawCitizenText : '';\nconst validExistingOrig = isValidDesc(barrier.original_complaint_text) ? String(barrier.original_complaint_text) : '';\nconst origCompText = !langCode.startsWith('en')\n  ? (validOrigCandidate && (pendingKey === 'incident_description' || rawCitizenText.length >= 25) ? validOrigCandidate : (validExistingOrig || validOrigCandidate))\n  : String(cap.incident_description || validExistingOrig || '');\nreturn [{ json: { session_id: env.session_id, draft_id: String(barrier.draft_id || ('draft_' + env.session_id)), channel: env.channel, processing_mode: env.processing_mode, intake_mode: ctrl.intake_mode, session_state: nextState, draft_status: 'ACTIVE', current_question_key: nextKey, provisional: true, requires_confirmation: true, sensitive_credential_detected: env.sensitive_credential_detected, communication_language: langCode, preferred_language: ctrl.preferred_language || 'English', domain_code: String(cap.category || srcObj.detected_domain || barrier.domain_code || 'general_grievance').slice(0, 60), draft_version: Number(barrier.draft_version || 1) + 1, blocking_artifacts: blocking, missing_fields: missing.map(m => m.key), contradictions: [], reply_text: replyText, reply_markup: replyMarkup, collected_fields: merged, extracted: cap, original_complaint_text: origCompText, normalized_complaint_text: String(cap.incident_description || '') } }];"
+      }
+    },
+    {
+      "id": "n00-save-draft",
+      "name": "Persist Updated Grievance Draft & State",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2380,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd_draft AS (  UPDATE public.grievance_drafts SET draft_version = draft_version + 1, original_complaint_text = COALESCE(NULLIF($14::text,''), original_complaint_text), normalized_complaint_text = COALESCE(NULLIF($7::text,''), normalized_complaint_text), structured_grievance_json = $8::text, missing_fields_json = $9::text, processing_status = CASE WHEN $2::text = 'AWAITING_CONFIRMATION' THEN 'READY_FOR_REVIEW' ELSE 'NEEDS_CLARIFICATION' END, updated_at = NOW()   WHERE draft_id = COALESCE(NULLIF($17::text, ''), 'draft_' || $1::text)) UPDATE public.conversations SET session_state = $2::text, domain_code = $3::text, intake_mode = $4::text, processing_mode = $5::text, last_execution_id = $6::text, draft_id = COALESCE(NULLIF($17::text, ''), draft_id, 'draft_' || $1::text), collected_fields_json = $8::text, missing_fields_json = $9::text, current_question_key = NULLIF($10::text, ''), draft_status = $11::text, citizen_name = COALESCE(NULLIF($12::text, ''), citizen_name), citizen_email = COALESCE(NULLIF($13::text, ''), citizen_email), preferred_language = COALESCE(NULLIF($15::text, ''), preferred_language), preferred_language_code = COALESCE(NULLIF($16::text, ''), preferred_language_code), updated_at = NOW() WHERE conversation_id = $1::text RETURNING conversation_id, session_state;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id, $json.session_state, $json.domain_code, $json.intake_mode, $json.processing_mode, String($execution.id || ''), String($json.normalized_complaint_text || $json.extracted?.incident_description || ''), JSON.stringify($json.collected_fields || {}), JSON.stringify($json.missing_fields || []), $json.current_question_key || '', $json.draft_status || 'ACTIVE', String($json.extracted?.citizen_name || ''), String($json.extracted?.citizen_email || ''), String($json.original_complaint_text || ''), String($json.preferred_language || ''), String($json.communication_language || ''), String($json.draft_id || '')] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n00-rev-check",
+      "name": "Verify Evidence Barrier & Review Eligibility",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const env = $('Normalize Envelope, Redaction & Channel Check').item.json;\nconst b = $('Retrieve Session, Draft & Evidence Barrier').item.json || {};\nconst blocking = Number(b.blocking_artifacts || 0);\nif (blocking > 0) throw new Error('Cannot prepare review while ' + blocking + ' artifact(s) remain unresolved.');\nreturn [{ json: { session_id: env.session_id, channel: env.channel, session_state: 'AWAITING_CONFIRMATION', draft_version: Number(b.draft_version || 1), reply_text: 'Please review your normalized English grievance and confirm explicitly to register.', requires_confirmation: true } }];"
+      }
+    },
+    {
+      "id": "n00-rev-save",
+      "name": "Persist AWAITING_CONFIRMATION State",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1340,
+        140
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.conversations SET session_state = 'AWAITING_CONFIRMATION', updated_at = NOW() WHERE conversation_id = $1 RETURNING conversation_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n00-conf-check",
+      "name": "Verify Confirmation & Recheck Evidence Barrier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        280
+      ],
+      "parameters": {
+        "jsCode": "const env = $('Normalize Envelope, Redaction & Channel Check').item.json;\nconst b = $('Retrieve Session, Draft & Evidence Barrier').item.json || {};\nif (Number(b.blocking_artifacts || 0) > 0) throw new Error('Evidence barrier blocks registration.');\nif (b.session_state !== 'AWAITING_CONFIRMATION' && !b.grievance_id) throw new Error('Session must be in AWAITING_CONFIRMATION before registration.');\nlet f = {}; try { f = JSON.parse(b.collected_fields_json || b.structured_grievance_json || '{}') || {}; } catch { f = {}; }\nconst desc = String(f.incident_description?.value_text || f.incident_description || '').trim();\nconst cname = String(f.citizen_name?.value_text || f.citizen_name || '').trim();\nconst cphone = String(f.citizen_phone?.value_text || f.citizen_phone || '').trim();\nconst NON_NAMES = new Set(['concerned','that','the','this','phone','mobile','email','gmail','grievance','complaint']);\nif (!desc || desc.length < 15 || /^[\\w.+-]+@[\\w-]+\\.[\\w.-]+$/.test(desc)) throw new Error('Cannot register: invalid or corrupted grievance description.');\nif (!cname || cname.length < 2 || cname.split(/\\s+/).some(w => NON_NAMES.has(w.toLowerCase()))) throw new Error('Cannot register: invalid citizen name.');\nif (!/(?:\\+?91)?[6-9]\\d{9}$/.test(cphone.replace(/[\\s()-]+/g, ''))) throw new Error('Cannot register: invalid citizen mobile number.');\nreturn [{ json: { session_id: env.session_id, channel: env.channel, draft_id: String(env.draft_id || b.draft_id || ''), draft_version: Number(env.draft_version || b.draft_version || 1), snapshot_digest: String(env.snapshot_digest || ''), challenge_id: String(env.challenge_id || ''), citizen_id: String(env.citizen_id || 'citizen'), language_code: env.language_code, reply_context: env.provider_reply_context || {} } }];"
+      }
+    },
+    {
+      "id": "n00-reg-rpc",
+      "name": "Atomic Grievance Registration (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1340,
+        280
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.cipher_register_grievance_atomic($1::text, $2::integer, $3::text, $4::text, NULLIF($5::text, '')) AS registration_result;",
+        "options": {
+          "queryReplacement": "={{ [$json.draft_id, $json.draft_version, $json.snapshot_digest, $json.citizen_id, $json.challenge_id || ''] }}"
+        }
+      }
+    },
+    {
+      "id": "n00-outbox-ins",
+      "name": "Create Delivery Outbox Event",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1560,
+        280
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.delivery_outbox (outbox_id, grievance_id, conversation_id, channel, recipient_ref, reply_context_json, payload_json, idempotency_key, status, attempts, created_at) VALUES ('out_' || gen_random_uuid()::text, ($1::jsonb)->>'grievance_id', $2::text, $3::text, $4::text, $5::text, $6::text, 'reg_ack:' || (($1::jsonb)->>'grievance_id') || ':' || $3::text, 'PENDING', 0, NOW()) ON CONFLICT (idempotency_key) DO NOTHING RETURNING outbox_id;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.registration_result || {}), $('Verify Confirmation & Recheck Evidence Barrier').item.json.session_id, $('Verify Confirmation & Recheck Evidence Barrier').item.json.channel, $('Verify Confirmation & Recheck Evidence Barrier').item.json.citizen_id, JSON.stringify($('Verify Confirmation & Recheck Evidence Barrier').item.json.reply_context || {}), JSON.stringify({ grievance_id: ($json.registration_result || {}).grievance_id, message: 'Grievance registered officially.' })] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n00-prep-out",
+      "name": "Build Channel Output Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const env = $('Normalize Envelope, Redaction & Channel Check').item.json;\nconst b = $('Retrieve Session, Draft & Evidence Barrier').item.json || {};\nlet payload = {};\ntry {\n  const ctrl = $('Prepare Control Intent & Context').item.json;\n  if (ctrl && ctrl.skip_llm) payload = { ...ctrl };\n} catch {}\nif (!payload.reply_text) {\n  try { payload = { ...$('Validate Provisional Schema & Merge Draft').item.json }; } catch {\n    try { payload = { ...$('Verify Evidence Barrier & Review Eligibility').item.json }; } catch {\n      let reg = {};\n      try { reg = $('Atomic Grievance Registration (RPC)').item.json.registration_result || {}; } catch {}\n      const gid = reg.grievance_id || '';\n      payload = { session_id: env.session_id, channel: env.channel, session_state: 'SUBMITTED', grievance_id: gid || null, already_registered: Boolean(reg.already_registered), registration_result: reg, reply_text: gid ? `Your grievance has been officially registered under CIPHER Reference ID ${gid}. Note: A CIPHER grievance reference is not an official police FIR.` : 'Your grievance has been officially registered.' };\n    }\n  }\n}\nconst langCode = String(payload.communication_language || b.preferred_language_code || env.language_code || 'en-IN');\npayload.communication_language = langCode;\npayload.preferred_language = String(payload.preferred_language || b.preferred_language || 'English');\nreturn [{ json: payload }];"
+      }
+    },
+    {
+      "id": "n00-need-reply-trans",
+      "name": "Needs Citizen Reply Translation?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2560,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ (!$json.communication_language.startsWith('en') && $json.reply_text) ? 'translate' : 'english' }}",
+                    "rightValue": "translate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "translate"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n00-reply-trans",
+      "name": "Sarvam Translate Citizen Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: $json.reply_text.slice(0, 1900), source_language_code: 'en-IN', target_language_code: $json.communication_language, model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n00-reply-final",
+      "name": "Finalize Translated Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2740,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const base = $('Build Channel Output Envelope').item.json;\nconst langCode = String(base.communication_language || 'en-IN');\nconst out = { ...base };\nif (!langCode.startsWith('en')) {\n  let tr = '';\n  try { tr = String($('Sarvam Translate Citizen Reply').item.json.translated_text || '').trim(); } catch { tr = ''; }\n  if (tr) {\n    out.reply_text = tr;\n    out.reply_translated = true;\n  } else {\n    const retryLoc = {\n      'hi-IN': 'अनुवाद सेवा अस्थायी रूप से अनुपलब्ध है। कृपया पुनः प्रयास करें।',\n      'mr-IN': 'भाषांतर सेवा तात्पुरती उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.',\n      'bn-IN': 'অনুবাদ পরিষেবা সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে আবার চেষ্টা করুন।',\n      'gu-IN': 'અનુવાદ સેવા અસ્થાયી રૂપે અનુપલબ્ધ છે. કૃપા કરીને ફરી પ્રયાસ કરો.',\n      'ta-IN': 'மொழிபெயர்ப்பு சேவை தற்காலிகமாக கிடைக்கவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.',\n      'te-IN': 'అనువాద సేవ తాత్కాలికంగా అందుబాటులో లేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',\n      'kn-IN': 'ಅನುವಾದ ಸೇವೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',\n      'ml-IN': 'വിവർത്തന സേവനം താൽക്കാലികമായി ലഭ്യമല്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.',\n      'pa-IN': 'ਅਨੁਵਾਦ ਸੇਵਾ ਅਸਥਾਈ ਤੌਰ ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'\n    };\n    out.reply_text = (retryLoc[langCode] || 'Translation service is temporarily unavailable. Please retry.') + '\\n\\n' + base.reply_text;\n    out.reply_translated = false;\n  }\n  if (out.reply_markup && Array.isArray(out.reply_markup.inline_keyboard)) {\n    const btnLoc = {\n      'hi-IN': { 'confirm:submit': 'पुष्टि करें और सबमिट करें', 'confirm:edit': 'विवरण संपादित करें', 'confirm:pause': 'बाद के लिए सहेजें' },\n      'mr-IN': { 'confirm:submit': 'पुष्टी करा आणि सबमिट करा', 'confirm:edit': 'तपशील संपादित करा', 'confirm:pause': 'नंतरसाठी जतन करा' },\n      'bn-IN': { 'confirm:submit': 'নিশ্চিত করুন ও জমা দিন', 'confirm:edit': 'তথ্য সম্পাদনা করুন', 'confirm:pause': 'পরের জন্য সংরক্ষণ করুন' },\n      'gu-IN': { 'confirm:submit': 'પુષ્ટિ કરો અને સબમિટ કરો', 'confirm:edit': 'વિગતો સંપાદિત કરો', 'confirm:pause': 'પછી માટે સાચવો' },\n      'ta-IN': { 'confirm:submit': 'உறுதிப்படுத்தி சமர்ப்பிக்கவும்', 'confirm:edit': 'விவரங்களைத் திருத்தவும்', 'confirm:pause': 'பின்னருக்குச் சேமிக்கவும்' },\n      'te-IN': { 'confirm:submit': 'నిర్ధారించి సమర్పించండి', 'confirm:edit': 'వివరాలను సవరించండి', 'confirm:pause': 'తర్వాత కోసం సేవ్ చేయండి' },\n      'kn-IN': { 'confirm:submit': 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಸಲ್ಲಿಸಿ', 'confirm:edit': 'ವಿವರಗಳನ್ನು ಸಂಪಾದಿಸಿ', 'confirm:pause': 'ನಂತರಕ್ಕಾಗಿ ಉಳಿಸಿ' },\n      'ml-IN': { 'confirm:submit': 'സ്ഥിരീകരിച്ച് സമർപ്പിക്കുക', 'confirm:edit': 'വിവരങ്ങൾ തിരുത്തുക', 'confirm:pause': 'പിന്നീടേക്കായി സംരക്ഷിക്കുക' },\n      'pa-IN': { 'confirm:submit': 'ਪੁਸ਼ਟੀ ਕਰੋ ਅਤੇ ਜਮ੍ਹਾਂ ਕਰੋ', 'confirm:edit': 'ਵੇਰਵੇ ਸੋਧੋ', 'confirm:pause': 'ਬਾਅਦ ਲਈ ਸੰਭਾਲੋ' }\n    };\n    const m = btnLoc[langCode];\n    if (m) {\n      out.reply_markup = { inline_keyboard: out.reply_markup.inline_keyboard.map(row => row.map(btn => ({ ...btn, text: m[btn.callback_data] || btn.text }))) };\n    }\n  }\n}\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "n00-unlock",
+      "name": "Release Session Lock (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2860,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.cipher_release_session_lock($1, $2) AS released;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Envelope, Redaction & Channel Check').item.json.session_id, $('Normalize Envelope, Redaction & Channel Check').item.json.lock_token] }}"
+        }
+      }
+    },
+    {
+      "id": "n00-return",
+      "name": "Return Structured Response to Channel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: $('Finalize Translated Reply').item.json }];"
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Envelope, Redaction & Channel Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Envelope, Redaction & Channel Check": {
+      "main": [
+        [
+          {
+            "node": "Acquire Session Lock (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acquire Session Lock (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Session, Draft & Evidence Barrier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Session, Draft & Evidence Barrier": {
+      "main": [
+        [
+          {
+            "node": "Route Action (MESSAGE / REVIEW / CONFIRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Action (MESSAGE / REVIEW / CONFIRM)": {
+      "main": [
+        [
+          {
+            "node": "Verify Evidence Barrier & Review Eligibility",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify Confirmation & Recheck Evidence Barrier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Persist Incoming Message Idempotently",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Evidence Barrier & Review Eligibility": {
+      "main": [
+        [
+          {
+            "node": "Persist AWAITING_CONFIRMATION State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist AWAITING_CONFIRMATION State": {
+      "main": [
+        [
+          {
+            "node": "Build Channel Output Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Confirmation & Recheck Evidence Barrier": {
+      "main": [
+        [
+          {
+            "node": "Atomic Grievance Registration (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atomic Grievance Registration (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Create Delivery Outbox Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Delivery Outbox Event": {
+      "main": [
+        [
+          {
+            "node": "Build Channel Output Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Incoming Message Idempotently": {
+      "main": [
+        [
+          {
+            "node": "Prepare Control Intent & Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Control Intent & Context": {
+      "main": [
+        [
+          {
+            "node": "Skip AI For Deterministic Control?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip AI For Deterministic Control?": {
+      "main": [
+        [
+          {
+            "node": "Persist Updated Grievance Draft & State",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Online Sarvam vs Local Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Online Sarvam vs Local Ollama": {
+      "main": [
+        [
+          {
+            "node": "Call Portal Local Ollama (qwen3:8b)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs English Translation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs English Translation?": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translation (English Normalization & Citizen Reply)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Sarvam AI (/v2/chat/completions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translation (English Normalization & Citizen Reply)": {
+      "main": [
+        [
+          {
+            "node": "Call Sarvam AI (/v2/chat/completions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Sarvam AI (/v2/chat/completions)": {
+      "main": [
+        [
+          {
+            "node": "Validate Provisional Schema & Merge Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Portal Local Ollama (qwen3:8b)": {
+      "main": [
+        [
+          {
+            "node": "Validate Provisional Schema & Merge Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Provisional Schema & Merge Draft": {
+      "main": [
+        [
+          {
+            "node": "Persist Updated Grievance Draft & State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Updated Grievance Draft & State": {
+      "main": [
+        [
+          {
+            "node": "Build Channel Output Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Channel Output Envelope": {
+      "main": [
+        [
+          {
+            "node": "Needs Citizen Reply Translation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Citizen Reply Translation?": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translate Citizen Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Translated Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translate Citizen Reply": {
+      "main": [
+        [
+          {
+            "node": "Finalize Translated Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Translated Reply": {
+      "main": [
+        [
+          {
+            "node": "Release Session Lock (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Session Lock (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Return Structured Response to Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

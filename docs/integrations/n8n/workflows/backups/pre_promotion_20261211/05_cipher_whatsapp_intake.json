@@ -1,0 +1,332 @@
+{
+  "id": "GNdoUYCiW0crgHOb",
+  "name": "05 - CIPHER WhatsApp Intake",
+  "active": false,
+  "versionId": "8d1ed643-7cf0-4ae1-8441-5e77623ef51d",
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4c22b7bf-346d-4d6c-b51a-810b74b7ee9b",
+      "name": "WhatsApp Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "webhookId": "9bbd5512-c818-4d71-9a42-ab33fa6235f7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst out = [];\nfor (const entry of (body.entry || [])) {\n  for (const ch of (entry.changes || [])) {\n    const field = ch.field;\n    const val = ch.value || {};\n    const phoneId = String((val.metadata && val.metadata.phone_number_id) || '');\n    const extAcct = phoneId ? `whatsapp:${phoneId}` : 'whatsapp:unknown';\n    if (field !== 'messages') {\n      out.push({ json: { kind: 'unsupported', phone_number_id: phoneId, external_account_id: extAcct, wamid: `acct:${entry.id || '0'}:${field}`, review_status: 'NEEDS_REVIEW', raw_field: field } });\n      continue;\n    }\n    for (const m of (val.messages || [])) {\n      const mtype = String(m.type || 'unknown');\n      const waId = String(m.from || '');\n      const wamid = String(m.id || '');\n      let txt = '';\n      let mediaId = null;\n      let mime = null;\n      if (mtype === 'text') txt = String((m.text && m.text.body) || '');\n      else if (mtype === 'interactive') {\n        const lr = (m.interactive && m.interactive.list_reply) || {};\n        const br = (m.interactive && m.interactive.button_reply) || {};\n        txt = String(lr.id || br.id || lr.title || br.title || '');\n      }\n      else if (mtype === 'button') txt = String((m.button && m.button.text) || '');\n      else if (['image','document','audio','voice','video','sticker'].includes(mtype)) {\n        const mo = m[mtype] || {};\n        mediaId = mo.id || null;\n        mime = mo.mime_type || null;\n        txt = String(mo.caption || '');\n      }\n      const evState = ['image','document','audio','voice'].includes(mtype) ? 'STORED_PENDING_REVIEW' : null;\n      out.push({ json: { kind: 'message', phone_number_id: phoneId, external_account_id: extAcct, wamid, wa_id: waId, conversation_namespace: `whatsapp:${phoneId}:${waId}`, message_type: mtype, text: txt, media_id: mediaId, mime_type: mime, timestamp: String(m.timestamp || ''), initial_evidence_state: evState } });\n    }\n    for (const st of (val.statuses || [])) {\n      out.push({ json: { kind: 'status', phone_number_id: phoneId, external_account_id: extAcct, wamid: String(st.id || ''), wa_id: String(st.recipient_id || ''), status: String(st.status || ''), timestamp: String(st.timestamp || '') } });\n    }\n  }\n}\nreturn out.length ? out : [{ json: { kind: 'unsupported', review_status: 'NEEDS_REVIEW' } }];"
+      },
+      "id": "cf3db759-79aa-41f2-af68-9b162ad6bac5",
+      "name": "Normalize & Deduplicate Meta Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'accepted' } }}",
+        "options": {}
+      },
+      "id": "c8851b70-13a3-4f88-996e-090bd9b0a2de",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "unsupported",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "unsupported"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6432267c-1ac5-46c6-aa07-60b55215f6f5",
+      "name": "Route Event Kind",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.audit_events (event_type, actor_ref, details_json, created_at) VALUES ('whatsapp_inbound_received', $1, $2, NOW()) RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.conversation_namespace, JSON.stringify($json)] }}"
+        }
+      },
+      "id": "33b0d90d-856d-4996-844b-4c075176308e",
+      "name": "Persist Immutable WA Message",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        688,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        },
+        "options": {}
+      },
+      "id": "20f9f42e-bdd6-4cf2-8dcf-a5d9aff26e62",
+      "name": "Run 00 Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v27.0/1493579687178185/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('Normalize & Deduplicate Meta Event').item.json.wa_id, type: 'text', text: { body: 'Your CIPHER message/evidence has been received safely. Review and explicit confirmation are required before official registration.' } }) }}",
+        "options": {}
+      },
+      "id": "35bbb650-7021-47e2-8d1c-ba00d44617e2",
+      "name": "Send WhatsApp Reply (Graph v27.0)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        80
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Meta WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.audit_events (event_type, actor_ref, details_json, created_at) VALUES ('whatsapp_delivery_status', $1, $2, NOW()) RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.wamid, JSON.stringify($json)] }}"
+        }
+      },
+      "id": "1327560e-b97a-46aa-8f83-d18571e160c1",
+      "name": "Persist Delivery Status Audit",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        688,
+        240
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.audit_events (event_type, actor_ref, details_json, created_at) VALUES ('whatsapp_unsupported_event', $1, $2, NOW()) RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.external_account_id || 'whatsapp:unknown', JSON.stringify($json)] }}"
+        }
+      },
+      "id": "2c816c4d-38e9-4d04-995e-08990b73e5e5",
+      "name": "Persist Unsupported Event (NEEDS_REVIEW)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        688,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Deduplicate Meta Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Deduplicate Meta Event": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Event Kind",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Event Kind": {
+      "main": [
+        [
+          {
+            "node": "Persist Immutable WA Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Persist Delivery Status Audit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Persist Unsupported Event (NEEDS_REVIEW)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Immutable WA Message": {
+      "main": [
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run 00 Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply (Graph v27.0)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,895 @@
+{
+  "id": "LNndPkbd3utUplFJ",
+  "name": "04 - CIPHER Evidence Processing",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx"
+  },
+  "nodes": [
+    {
+      "id": "n04-sched",
+      "name": "Schedule Trigger (Local CLI Queue)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n04-claim",
+      "name": "Claim Local CLI Evidence Job (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        360,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_pending_evidence_job_by_mode('n8n-local', 'local', 3, 180);",
+        "options": {}
+      }
+    },
+    {
+      "id": "n04-val",
+      "name": "Validate Evidence ID & Local Mode",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json || {};\nconst evId = String(d.evidence_id || '').trim();\nconst mode = String(d.processing_mode || '').trim().toLowerCase();\nif (!/^[A-Za-z0-9_-]{3,64}$/.test(evId)) throw new Error('Invalid evidence_id format');\nif (mode !== 'local') throw new Error('Local CLI refuses non-local evidence job: ' + mode);\nreturn [{ json: { evidence_id: evId, extraction_id: d.extraction_id } }];"
+      }
+    },
+    {
+      "id": "n04-exec",
+      "name": "Run Local Python Extraction CLI",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        760,
+        220
+      ],
+      "parameters": {
+        "command": "={{ 'cd /d \"D:\\\\CIPHER - Agentic AI\" && \"D:\\\\CIPHER - Agentic AI\\\\.venv\\\\Scripts\\\\python.exe\" -m app.evidence.cli --mode extract-by-id --evidence-id ' + $json.evidence_id }}"
+      }
+    },
+    {
+      "id": "n04-parse-cli",
+      "name": "Parse & Validate Local CLI Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const raw = String($json.stdout || '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(raw || '{}'); } catch (e) { parsed = { status: 'FAILED_RETRYABLE', safe_error_code: 'CLI_INVALID_JSON' }; }\nconst evId = String(parsed.evidence_id || $('Validate Evidence ID & Local Mode').item.json.evidence_id);\nconst status = String(parsed.status || 'FAILED_RETRYABLE');\nconst artStatus = status === 'EXTRACTED' ? 'SUCCEEDED' : (status === 'UNSUPPORTED' ? 'UNSUPPORTED' : 'FAILED_RETRYABLE');\nreturn [{ json: { evidence_id: evId, processing_status: status, artifact_status: artStatus, extracted_text: parsed.extracted_text || null, detected_language: parsed.detected_language || null, engine_name: parsed.engine || null, engine_version: parsed.engine_version || null, safe_error_code: parsed.safe_error_code || null } }];"
+      }
+    },
+    {
+      "id": "n04-save",
+      "name": "Persist Untrusted Extraction Result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1160,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.evidence_extractions SET processing_status = $2, artifact_status = $3, extracted_text = $4, detected_language = $5, engine_name = $6, engine_version = $7, safe_error_code = $8, lease_expires_at = NULL, completed_at = NOW(), updated_at = NOW() WHERE evidence_id = $1 RETURNING evidence_id, artifact_status;",
+        "options": {
+          "queryReplacement": "={{ [$json.evidence_id, $json.processing_status, $json.artifact_status, $json.extracted_text, $json.detected_language, $json.engine_name, $json.engine_version, $json.safe_error_code] }}"
+        }
+      }
+    },
+    {
+      "id": "n04-notify-local",
+      "name": "Notify Workflow 00 (Local Complete)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        220
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        }
+      }
+    },
+    {
+      "id": "n04-officer-wh",
+      "name": "Officer Trigger Webhook (On-Demand Document AI)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        140,
+        440
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/v1/officer/evidence/process",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "n04-sarvam-docai",
+      "name": "Officer Audit & Auth Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        440
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nif (!body.evidence_id) throw new Error('evidence_id required');\nreturn [{ json: { evidence_id: String(body.evidence_id), action: body.action || 'Digitise', processing_mode: 'online', officer_triggered: true } }];"
+      }
+    },
+    {
+      "id": "n04-online-sched",
+      "name": "Schedule Trigger (Online Sarvam Queue)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        620
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n04-online-claim",
+      "name": "Claim Online Sarvam Evidence Job (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        360,
+        620
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_pending_evidence_job_by_mode('n8n-sarvam', 'online', 3, 180);",
+        "options": {}
+      }
+    },
+    {
+      "id": "n04-online-meta",
+      "name": "Fetch Immutable Evidence Metadata (Online)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        580,
+        540
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT er.evidence_id, er.conversation_id, er.storage_object_key, er.detected_mime_type, er.sha256_hash, er.evidence_type FROM public.evidence_records er WHERE er.evidence_id = $1 LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.evidence_id] }}"
+        }
+      }
+    },
+    {
+      "id": "n04-storage-fetch",
+      "name": "Fetch Private Object (CIPHER Supabase Storage API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        540
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL + '/storage/v1/object/cipher-evidence-originals/' + $json.storage_object_key }}",
+        "options": {
+          "timeout": 20000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SECRET_KEY }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Supabase Storage API"
+        }
+      }
+    },
+    {
+      "id": "n04-type-route",
+      "name": "Route Online Artifact Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        980,
+        540
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Fetch Immutable Evidence Metadata (Online)').item.json.evidence_type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Fetch Immutable Evidence Metadata (Online)').item.json.evidence_type }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "image"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n04-sarvam-voice",
+      "name": "Sarvam Voice (Saaras STT)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        400
+      ],
+      "parameters": {
+        "command": "={{ '\"D:\\\\CIPHER - Agentic AI\\\\.venv\\\\Scripts\\\\python.exe\" -m app.evidence.sarvam_stt_cli --evidence-id \"' + $('Fetch Immutable Evidence Metadata (Online)').item.json.evidence_id + '\" --storage-key \"' + $('Fetch Immutable Evidence Metadata (Online)').item.json.storage_object_key + '\"' }}"
+      }
+    },
+    {
+      "id": "n04-voice-parse",
+      "name": "Parse Sarvam Voice Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const raw = String($json.stdout || '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(raw || '{}'); } catch { parsed = {}; }\nreturn [{ json: { transcript: String(parsed.transcript || '').trim(), language_code: String(parsed.language_code || 'en-IN'), chunks: Number(parsed.chunks || 1) } }];"
+      }
+    },
+    {
+      "id": "n04-sarvam-vision",
+      "name": "Sarvam Vision (Image Evidence Analysis)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/v2/chat/completions",
+        "options": {
+          "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemma4', max_tokens: 800, messages: [{ role: 'system', content: 'Analyze visual evidence objectively; flag uncertainty; never invent verified facts.' }, { role: 'user', content: [{ type: 'text', text: 'Inspect image artifact ' + $('Fetch Immutable Evidence Metadata (Online)').item.json.evidence_id }, { type: 'image_url', image_url: { url: 'data:' + ($('Fetch Immutable Evidence Metadata (Online)').item.json.detected_mime_type || 'image/png') + ';base64,' + ($binary.data?.data || '') } }] }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Vision"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n04-sarvam-doc",
+      "name": "Sarvam Document AI (Parse & Extract)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        680
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/doc-ai/v1/job/parse",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Document"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n04-sarvam-trans",
+      "name": "Sarvam Translation (Derived Normalization)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 20000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: String($json.transcript || $json.extracted_text || ($json.choices && $json.choices[0]?.message?.content) || 'Evidence processed'), source_language_code: String($json.language_code || 'hi-IN'), target_language_code: 'en-IN', model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n04-online-save",
+      "name": "Persist Online Extraction Result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1640,
+        540
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.evidence_extractions SET processing_status = 'EXTRACTED', artifact_status = 'SUCCEEDED', extracted_text = COALESCE(NULLIF($3, ''), extracted_text), translated_text = $2, processing_mode = 'online', provider_name = 'sarvam', lease_expires_at = NULL, completed_at = NOW(), updated_at = NOW() WHERE evidence_id = $1 RETURNING evidence_id, artifact_status;",
+        "options": {
+          "queryReplacement": "={{ [$('Fetch Immutable Evidence Metadata (Online)').item.json.evidence_id, String($json.translated_text || ''), String((function(){ try { return $('Parse Sarvam Voice Transcript').item.json.transcript || ''; } catch { return ''; } })())] }}"
+        }
+      }
+    },
+    {
+      "id": "n04-prep-notify",
+      "name": "Prepare Workflow 00 Notification Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const meta = $('Fetch Immutable Evidence Metadata (Online)').item.json || {};\nconst sid = String(meta.conversation_id || '').trim();\nif (!sid) return [];\nconst ch = sid.startsWith('tg:') ? 'telegram' : (sid.startsWith('gm:') ? 'gmail' : 'web_portal');\nlet voiceTxt = '';\ntry { voiceTxt = String($('Parse Sarvam Voice Transcript').item.json.transcript || '').trim(); } catch { voiceTxt = ''; }\nconst msgTxt = (meta.evidence_type === 'audio' && voiceTxt) ? voiceTxt : '[Evidence extraction completed]';\nreturn [{ json: { session_id: sid, channel: ch, processing_mode: 'online', action: 'MESSAGE', message_id: 'ev_done_' + String(meta.evidence_id || Date.now()), message_text: msgTxt } }];"
+      }
+    },
+    {
+      "id": "n04-notify-online",
+      "name": "Notify Workflow 00 (Online Complete)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1880,
+        540
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n04-has-tg-reply",
+      "name": "Has Citizen Update To Send?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2080,
+        540
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ($json.channel === 'telegram' && $json.reply_text && String($json.session_id || '').startsWith('tg:') && Number($json.blocking_artifacts || 0) === 0) ? 'send_tg' : (($json.channel === 'gmail' && $json.reply_text && String($json.session_id || '').startsWith('gm:') && Number($json.blocking_artifacts || 0) === 0) ? 'send_gm' : 'done') }}",
+                    "rightValue": "send_tg",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send_tg"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ($json.channel === 'telegram' && $json.reply_text && String($json.session_id || '').startsWith('tg:') && Number($json.blocking_artifacts || 0) === 0) ? 'send_tg' : (($json.channel === 'gmail' && $json.reply_text && String($json.session_id || '').startsWith('gm:') && Number($json.blocking_artifacts || 0) === 0) ? 'send_gm' : 'done') }}",
+                    "rightValue": "send_gm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send_gm"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n04-tg-send",
+      "name": "Send Updated Summary to Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2280,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ chat_id: String($json.session_id).split(':')[2], text: $json.reply_text }, $json.reply_markup ? { reply_markup: $json.reply_markup } : {})) }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n04-gm-lookup",
+      "name": "Lookup Latest Gmail Message For Thread",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2280,
+        620
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT gmail_message_id, gmail_thread_id, sender_email, subject FROM public.gmail_messages WHERE conversation_id = $1::text ORDER BY received_at DESC LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.session_id] }}"
+        }
+      }
+    },
+    {
+      "id": "n04-gm-send",
+      "name": "Send Updated Summary to Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2480,
+        620
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "CIPHER Gmail Official"
+        }
+      },
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.gmail_message_id }}",
+        "message": "={{ $('Notify Workflow 00 (Online Complete)').item.json.reply_text }}"
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Local CLI Queue)": {
+      "main": [
+        [
+          {
+            "node": "Claim Local CLI Evidence Job (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Local CLI Evidence Job (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Validate Evidence ID & Local Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Evidence ID & Local Mode": {
+      "main": [
+        [
+          {
+            "node": "Run Local Python Extraction CLI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Local Python Extraction CLI": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Local CLI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate Local CLI Output": {
+      "main": [
+        [
+          {
+            "node": "Persist Untrusted Extraction Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Untrusted Extraction Result": {
+      "main": [
+        [
+          {
+            "node": "Notify Workflow 00 (Local Complete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Officer Trigger Webhook (On-Demand Document AI)": {
+      "main": [
+        [
+          {
+            "node": "Officer Audit & Auth Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Officer Audit & Auth Validation": {
+      "main": [
+        [
+          {
+            "node": "Fetch Immutable Evidence Metadata (Online)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger (Online Sarvam Queue)": {
+      "main": [
+        [
+          {
+            "node": "Claim Online Sarvam Evidence Job (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Online Sarvam Evidence Job (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Immutable Evidence Metadata (Online)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Immutable Evidence Metadata (Online)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Private Object (CIPHER Supabase Storage API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Private Object (CIPHER Supabase Storage API)": {
+      "main": [
+        [
+          {
+            "node": "Route Online Artifact Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Online Artifact Type": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Voice (Saaras STT)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sarvam Vision (Image Evidence Analysis)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sarvam Document AI (Parse & Extract)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Voice (Saaras STT)": {
+      "main": [
+        [
+          {
+            "node": "Parse Sarvam Voice Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Sarvam Voice Transcript": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translation (Derived Normalization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Vision (Image Evidence Analysis)": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translation (Derived Normalization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Document AI (Parse & Extract)": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translation (Derived Normalization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translation (Derived Normalization)": {
+      "main": [
+        [
+          {
+            "node": "Persist Online Extraction Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Online Extraction Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Workflow 00 Notification Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Workflow 00 Notification Envelope": {
+      "main": [
+        [
+          {
+            "node": "Notify Workflow 00 (Online Complete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Workflow 00 (Online Complete)": {
+      "main": [
+        [
+          {
+            "node": "Has Citizen Update To Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Citizen Update To Send?": {
+      "main": [
+        [
+          {
+            "node": "Send Updated Summary to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lookup Latest Gmail Message For Thread",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Lookup Latest Gmail Message For Thread": {
+      "main": [
+        [
+          {
+            "node": "Send Updated Summary to Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

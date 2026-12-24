@@ -1,0 +1,2823 @@
+{
+  "primary_policies": [
+    {
+      "policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_version": "v1.0.0",
+      "category_code": "CHILD_SAFETY",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "min_confidence": 0.75,
+      "auto_assign_eligible": false,
+      "auto_resolve_eligible": false,
+      "auto_close_prohibited": true,
+      "allowed_actions_json": [
+        "REQUEST_HUMAN_REVIEW",
+        "CREATE_ESCALATION"
+      ],
+      "prohibited_actions_json": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations_json": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "approval_status": "APPROVED",
+      "approved_by": "cipher_governance_baseline"
+    },
+    {
+      "policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_version": "v1.0.0",
+      "category_code": "CYBERCRIME",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "min_confidence": 0.75,
+      "auto_assign_eligible": true,
+      "auto_resolve_eligible": false,
+      "auto_close_prohibited": true,
+      "allowed_actions_json": [
+        "AUTO_ASSIGN",
+        "REQUEST_HUMAN_REVIEW",
+        "CREATE_ESCALATION"
+      ],
+      "prohibited_actions_json": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations_json": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "approval_status": "APPROVED",
+      "approved_by": "cipher_governance_baseline"
+    },
+    {
+      "policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_version": "v1.0.0",
+      "category_code": "ONLINE_FRAUD",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "min_confidence": 0.75,
+      "auto_assign_eligible": true,
+      "auto_resolve_eligible": false,
+      "auto_close_prohibited": true,
+      "allowed_actions_json": [
+        "AUTO_ASSIGN",
+        "REQUEST_HUMAN_REVIEW",
+        "CREATE_ESCALATION"
+      ],
+      "prohibited_actions_json": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations_json": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "approval_status": "APPROVED",
+      "approved_by": "cipher_governance_baseline"
+    },
+    {
+      "policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_version": "v1.0.0",
+      "category_code": "WOMEN_SAFETY",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "min_confidence": 0.75,
+      "auto_assign_eligible": false,
+      "auto_resolve_eligible": false,
+      "auto_close_prohibited": true,
+      "allowed_actions_json": [
+        "REQUEST_HUMAN_REVIEW",
+        "CREATE_ESCALATION"
+      ],
+      "prohibited_actions_json": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations_json": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "approval_status": "APPROVED",
+      "approved_by": "cipher_governance_baseline"
+    }
+  ],
+  "subcategories": [
+    {
+      "category_entry_id": "CHILD_SAFETY:BULLYING_AND_INTIMIDATION",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "BULLYING_AND_INTIMIDATION",
+      "description": "Bullying and intimidation",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-BULLYING_AND_INTIMIDATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Bullying and intimidation' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:CHILD_CYBERBULLYING",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "CHILD_CYBERBULLYING",
+      "description": "Child cyberbullying",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-CHILD_CYBERBULLYING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Child cyberbullying' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:CHILD_LABOUR_AND_EXPLOITATION",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "CHILD_LABOUR_AND_EXPLOITATION",
+      "description": "Child labour and exploitation",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-CHILD_LABOUR_AND_EXPLOITATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Child labour and exploitation' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:CHILD_SEXUAL_ABUSE_CONCERNS",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "CHILD_SEXUAL_ABUSE_CONCERNS",
+      "description": "Child sexual abuse concerns",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-CHILD_SEXUAL_ABUSE_CONCERNS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Child sexual abuse concerns' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:CHILD_TRAFFICKING",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "CHILD_TRAFFICKING",
+      "description": "Child trafficking",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-CHILD_TRAFFICKING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Child trafficking' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:CORPORAL_PUNISHMENT",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "CORPORAL_PUNISHMENT",
+      "description": "Corporal punishment",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-CORPORAL_PUNISHMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Corporal punishment' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:MISSING_OR_ENDANGERED_CHILDREN",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "MISSING_OR_ENDANGERED_CHILDREN",
+      "description": "Missing or endangered children",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-MISSING_OR_ENDANGERED_CHILDREN",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Missing or endangered children' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:NEGLECT_AND_ABANDONMENT",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "NEGLECT_AND_ABANDONMENT",
+      "description": "Neglect and abandonment",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-NEGLECT_AND_ABANDONMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Neglect and abandonment' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:ONLINE_BLACKMAIL_AND_THREATS",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "ONLINE_BLACKMAIL_AND_THREATS",
+      "description": "Online blackmail and threats",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-ONLINE_BLACKMAIL_AND_THREATS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online blackmail and threats' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:ONLINE_EXPLOITATION",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "ONLINE_EXPLOITATION",
+      "description": "Online exploitation",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-ONLINE_EXPLOITATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online exploitation' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:ONLINE_GROOMING",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "ONLINE_GROOMING",
+      "description": "Online grooming",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-ONLINE_GROOMING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online grooming' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:OTHER_SUPPORTED_CHILD_SAFETY_AND_PROTECTION_CONCERNS",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "OTHER_SUPPORTED_CHILD_SAFETY_AND_PROTECTION_CONCERNS",
+      "description": "Other supported child safety and protection concerns",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-OTHER_SUPPORTED_CHILD_SAFETY_AND_PROTECT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Other supported child safety and protection concerns' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:PHYSICAL_ABUSE",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "PHYSICAL_ABUSE",
+      "description": "Physical abuse",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-PHYSICAL_ABUSE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Physical abuse' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:SCHOOL_RELATED_ABUSE",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "SCHOOL_RELATED_ABUSE",
+      "description": "School-related abuse",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-SCHOOL_RELATED_ABUSE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'School-related abuse' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CHILD_SAFETY:UNSAFE_SCHOOL_TRANSPORT",
+      "category_code": "CHILD_SAFETY",
+      "subcategory_code": "UNSAFE_SCHOOL_TRANSPORT",
+      "description": "Unsafe school transport",
+      "parent_primary_policy_id": "POL-PRIMARY-CHILD_SAFETY",
+      "policy_id": "POL-SUB-CHILD_SAFETY-UNSAFE_SCHOOL_TRANSPORT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-POCSO-ACT-2012",
+        "IND-POCSO-RULES-2020",
+        "IND-JJ-ACT-2015",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "DPDP Act 2023 s.9 (verifiable parental consent, downloaded); IT Rules 2026 (downloaded); POCSO Act 2012 s.19/33, POCSO Rules 2020, JJ Act 2015 s.74 (statutory refs)",
+      "evidence_gap_reason": "Primary child-protection PDFs (POCSO Act 2012, POCSO Rules 2020, JJ Act 2015) require manual download from India Code/NCPCR. Child Safety Case Memory remains NO_CORPUS_AVAILABLE.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Unsafe school transport' under 'CHILD_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "CHILD_PROTECTION_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:ACCOUNT_HACKING_AND_UNAUTHORIZED_ACCOUNT_ACCESS",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "ACCOUNT_HACKING_AND_UNAUTHORIZED_ACCOUNT_ACCESS",
+      "description": "Account hacking and unauthorized account access",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-ACCOUNT_HACKING_AND_UNAUTHORIZED_ACCOUNT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Account hacking and unauthorized account access' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:CRYPTOCURRENCY_RELATED_CYBERCRIME",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "CRYPTOCURRENCY_RELATED_CYBERCRIME",
+      "description": "Cryptocurrency-related cybercrime",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-CRYPTOCURRENCY_RELATED_CYBERCRIME",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Cryptocurrency-related cybercrime' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:CYBERBULLYING",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "CYBERBULLYING",
+      "description": "Cyberbullying",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-CYBERBULLYING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Cyberbullying' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:CYBERSTALKING",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "CYBERSTALKING",
+      "description": "Cyberstalking",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-CYBERSTALKING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Cyberstalking' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:DATA_BREACHES_AND_UNAUTHORIZED_DISCLOSURE",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "DATA_BREACHES_AND_UNAUTHORIZED_DISCLOSURE",
+      "description": "Data breaches and unauthorized disclosure",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-DATA_BREACHES_AND_UNAUTHORIZED_DISCLOSUR",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Data breaches and unauthorized disclosure' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:EMAIL_ACCOUNT_COMPROMISE",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "EMAIL_ACCOUNT_COMPROMISE",
+      "description": "Email account compromise",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-EMAIL_ACCOUNT_COMPROMISE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Email account compromise' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:IDENTITY_THEFT",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "IDENTITY_THEFT",
+      "description": "Identity theft",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-IDENTITY_THEFT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Identity theft' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:ONLINE_BLACKMAIL",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "ONLINE_BLACKMAIL",
+      "description": "Online blackmail",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-ONLINE_BLACKMAIL",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online blackmail' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:ONLINE_THREATS_AND_DIGITAL_HARASSMENT",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "ONLINE_THREATS_AND_DIGITAL_HARASSMENT",
+      "description": "Online threats and digital harassment",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-ONLINE_THREATS_AND_DIGITAL_HARASSMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online threats and digital harassment' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:OTHER_SUPPORTED_NON_FINANCIAL_DIGITAL_OFFENCES",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "OTHER_SUPPORTED_NON_FINANCIAL_DIGITAL_OFFENCES",
+      "description": "Other supported non-financial digital offences",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-OTHER_SUPPORTED_NON_FINANCIAL_DIGITAL_OF",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "IT Rules 2026 due diligence; CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "IT Act 2000, BNS 2023, and MHA NCRP citizen manual PDFs pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Other supported non-financial digital offences' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:PHISHING_AND_MALICIOUS_LINK_ATTACKS",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "PHISHING_AND_MALICIOUS_LINK_ATTACKS",
+      "description": "Phishing and malicious-link attacks",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-PHISHING_AND_MALICIOUS_LINK_ATTACKS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Phishing and malicious-link attacks' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:RANSOMWARE_AND_DIGITAL_EXTORTION",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "RANSOMWARE_AND_DIGITAL_EXTORTION",
+      "description": "Ransomware and digital extortion",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-RANSOMWARE_AND_DIGITAL_EXTORTION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Ransomware and digital extortion' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:SOCIAL_MEDIA_IMPERSONATION",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "SOCIAL_MEDIA_IMPERSONATION",
+      "description": "Social media impersonation",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-SOCIAL_MEDIA_IMPERSONATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Social media impersonation' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "CYBERCRIME:WEBSITE_HACKING_AND_UNAUTHORIZED_ACCESS",
+      "category_code": "CYBERCRIME",
+      "subcategory_code": "WEBSITE_HACKING_AND_UNAUTHORIZED_ACCESS",
+      "description": "Website hacking and unauthorized access",
+      "parent_primary_policy_id": "POL-PRIMARY-CYBERCRIME",
+      "policy_id": "POL-SUB-CYBERCRIME-WEBSITE_HACKING_AND_UNAUTHORIZED_ACCESS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "IT Intermediary Rules Amendment 2026 (G.S.R. 120(E): 3h takedown, SGI labelling); CERT-In Dir 70B (incident reporting); DPDP Act 2023 & Rules 2025",
+      "evidence_gap_reason": "IT Act 2000 & BNS/BNSS 2023 PDFs blocked by India Code challenge; retain official URLs.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Website hacking and unauthorized access' under 'CYBERCRIME'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:BUSINESS_EMAIL_COMPROMISE",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "BUSINESS_EMAIL_COMPROMISE",
+      "description": "Business email compromise",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-BUSINESS_EMAIL_COMPROMISE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Business email compromise' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:CREDIT_CARD_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "CREDIT_CARD_FRAUD",
+      "description": "Credit-card fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-CREDIT_CARD_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Credit-card fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:CRYPTOCURRENCY_INVESTMENT_SCAMS",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "CRYPTOCURRENCY_INVESTMENT_SCAMS",
+      "description": "Cryptocurrency investment scams",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-CRYPTOCURRENCY_INVESTMENT_SCAMS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Cryptocurrency investment scams' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:DEBIT_CARD_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "DEBIT_CARD_FRAUD",
+      "description": "Debit-card fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-DEBIT_CARD_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Debit-card fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:E_WALLET_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "E_WALLET_FRAUD",
+      "description": "E-wallet fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-E_WALLET_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'E-wallet fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:FAKE_JOB_AND_EMPLOYMENT_SCAMS",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "FAKE_JOB_AND_EMPLOYMENT_SCAMS",
+      "description": "Fake job and employment scams",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-FAKE_JOB_AND_EMPLOYMENT_SCAMS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-DPDP-ACT-2023",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "RB-IOS 2026 (where regulated entity involved); DPDP Act 2023; IT Rules 2026",
+      "evidence_gap_reason": "BNS 2023 cheating/fraud sections and MHA NCRP fraud instructions pending manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Fake job and employment scams' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:FRAUD_CALLS_AND_VISHING",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "FRAUD_CALLS_AND_VISHING",
+      "description": "Fraud calls and vishing",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-FRAUD_CALLS_AND_VISHING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Fraud calls and vishing' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:INTERNET_BANKING_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "INTERNET_BANKING_FRAUD",
+      "description": "Internet banking fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-INTERNET_BANKING_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Internet banking fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:INVESTMENT_AND_TRADING_SCAMS",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "INVESTMENT_AND_TRADING_SCAMS",
+      "description": "Investment and trading scams",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-INVESTMENT_AND_TRADING_SCAMS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Investment and trading scams' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:MATRIMONIAL_AND_RELATIONSHIP_BASED_FINANCIAL_SCAMS",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "MATRIMONIAL_AND_RELATIONSHIP_BASED_FINANCIAL_SCAMS",
+      "description": "Matrimonial and relationship-based financial scams",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-MATRIMONIAL_AND_RELATIONSHIP_BASED_FINAN",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-DPDP-ACT-2023",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "RB-IOS 2026 (where regulated entity involved); DPDP Act 2023; IT Rules 2026",
+      "evidence_gap_reason": "BNS 2023 cheating/fraud sections and MHA NCRP fraud instructions pending manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Matrimonial and relationship-based financial scams' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:ONLINE_SHOPPING_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "ONLINE_SHOPPING_FRAUD",
+      "description": "Online shopping fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-ONLINE_SHOPPING_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online shopping fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:OTHER_SUPPORTED_FINANCIAL_DECEPTION",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "OTHER_SUPPORTED_FINANCIAL_DECEPTION",
+      "description": "Other supported financial deception",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-OTHER_SUPPORTED_FINANCIAL_DECEPTION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-DPDP-ACT-2023",
+        "IND-MEITY-IT-RULES-2026"
+      ],
+      "supporting_provisions": "RB-IOS 2026 (where regulated entity involved); DPDP Act 2023; IT Rules 2026",
+      "evidence_gap_reason": "BNS 2023 cheating/fraud sections and MHA NCRP fraud instructions pending manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Other supported financial deception' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:PHISHING_BASED_FINANCIAL_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "PHISHING_BASED_FINANCIAL_FRAUD",
+      "description": "Phishing-based financial fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-PHISHING_BASED_FINANCIAL_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Phishing-based financial fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:SIM_SWAP_RELATED_FINANCIAL_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "SIM_SWAP_RELATED_FINANCIAL_FRAUD",
+      "description": "SIM-swap-related financial fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-SIM_SWAP_RELATED_FINANCIAL_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'SIM-swap-related financial fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "ONLINE_FRAUD:UPI_FRAUD",
+      "category_code": "ONLINE_FRAUD",
+      "subcategory_code": "UPI_FRAUD",
+      "description": "UPI fraud",
+      "parent_primary_policy_id": "POL-PRIMARY-ONLINE_FRAUD",
+      "policy_id": "POL-SUB-ONLINE_FRAUD-UPI_FRAUD",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-RBI-UNAUTH-TXN-2017",
+        "IND-RBI-IOS-2026",
+        "IND-RBI-IOS-2026-FAQ",
+        "IND-CERTIN-DIR-70B",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ"
+      ],
+      "supporting_provisions": "RBI 2017 Circular (3/4-7 day liability window, 10-day reversal); RB-IOS 2026 (w.e.f. 2026-07-01, replaces 2021); CERT-In Dir 70B; DPDP Act 2023",
+      "evidence_gap_reason": "MHA NCRP fraud reporting PDF and NPCI UPI PDF blocked by portal; BNS 2023 PDF pending manual download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'UPI fraud' under 'ONLINE_FRAUD'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": false,
+      "identity_hiding_required": false,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:ACID_ATTACKS",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "ACID_ATTACKS",
+      "description": "Acid attacks",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-ACID_ATTACKS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Acid attacks' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:CYBER_HARASSMENT_AGAINST_WOMEN",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "CYBER_HARASSMENT_AGAINST_WOMEN",
+      "description": "Cyber harassment against women",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-CYBER_HARASSMENT_AGAINST_WOMEN",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MWCD-OSC-SOP-2025"
+      ],
+      "supporting_provisions": "IT Rules 2026 (2-hour takedown for non-consensual sexual imagery/deepfakes); DPDP Act 2023; OSC SOP 2025 (ref)",
+      "evidence_gap_reason": "MWCD OSC SOP 2025 PDF timed out; BNS/BNSS 2023 & MHA Women/Child manual pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Cyber harassment against women' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:DOMESTIC_VIOLENCE",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "DOMESTIC_VIOLENCE",
+      "description": "Domestic violence",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-DOMESTIC_VIOLENCE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Domestic violence' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:DOWRY_RELATED_HARASSMENT",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "DOWRY_RELATED_HARASSMENT",
+      "description": "Dowry-related harassment",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-DOWRY_RELATED_HARASSMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Dowry-related harassment' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:FORCED_MARRIAGE_RELATED_THREATS",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "FORCED_MARRIAGE_RELATED_THREATS",
+      "description": "Forced marriage-related threats",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-FORCED_MARRIAGE_RELATED_THREATS",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Forced marriage-related threats' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:IMAGE_BASED_ABUSE",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "IMAGE_BASED_ABUSE",
+      "description": "Image-based abuse",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-IMAGE_BASED_ABUSE",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MWCD-OSC-SOP-2025"
+      ],
+      "supporting_provisions": "IT Rules 2026 (2-hour takedown for non-consensual sexual imagery/deepfakes); DPDP Act 2023; OSC SOP 2025 (ref)",
+      "evidence_gap_reason": "MWCD OSC SOP 2025 PDF timed out; BNS/BNSS 2023 & MHA Women/Child manual pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Image-based abuse' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:ONLINE_THREATS_AND_INTIMIDATION",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "ONLINE_THREATS_AND_INTIMIDATION",
+      "description": "Online threats and intimidation",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-ONLINE_THREATS_AND_INTIMIDATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MWCD-OSC-SOP-2025"
+      ],
+      "supporting_provisions": "IT Rules 2026 (2-hour takedown for non-consensual sexual imagery/deepfakes); DPDP Act 2023; OSC SOP 2025 (ref)",
+      "evidence_gap_reason": "MWCD OSC SOP 2025 PDF timed out; BNS/BNSS 2023 & MHA Women/Child manual pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Online threats and intimidation' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:OTHER_SUPPORTED_WOMEN_SAFETY_AND_DIGNITY_VIOLATIONS",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "OTHER_SUPPORTED_WOMEN_SAFETY_AND_DIGNITY_VIOLATIONS",
+      "description": "Other supported women safety and dignity violations",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-OTHER_SUPPORTED_WOMEN_SAFETY_AND_DIGNITY",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Other supported women safety and dignity violations' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:PHYSICAL_ASSAULT",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "PHYSICAL_ASSAULT",
+      "description": "Physical assault",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-PHYSICAL_ASSAULT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Physical assault' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:SEXUAL_ASSAULT",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "SEXUAL_ASSAULT",
+      "description": "Sexual assault",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-SEXUAL_ASSAULT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Sexual assault' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:SEXUAL_HARASSMENT",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "SEXUAL_HARASSMENT",
+      "description": "Sexual harassment",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-SEXUAL_HARASSMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Sexual harassment' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:STALKING",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "STALKING",
+      "description": "Stalking",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-STALKING",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MWCD-OSC-SOP-2025"
+      ],
+      "supporting_provisions": "IT Rules 2026 (2-hour takedown for non-consensual sexual imagery/deepfakes); DPDP Act 2023; OSC SOP 2025 (ref)",
+      "evidence_gap_reason": "MWCD OSC SOP 2025 PDF timed out; BNS/BNSS 2023 & MHA Women/Child manual pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Stalking' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:TRAFFICKING_AND_EXPLOITATION",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "TRAFFICKING_AND_EXPLOITATION",
+      "description": "Trafficking and exploitation",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-TRAFFICKING_AND_EXPLOITATION",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Trafficking and exploitation' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:VOYEURISM",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "VOYEURISM",
+      "description": "Voyeurism",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-VOYEURISM",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "SUPPORTED",
+      "source_ids": [
+        "IND-MEITY-IT-RULES-2026",
+        "IND-DPDP-ACT-2023",
+        "IND-DPDP-RULES-2025-GAZ",
+        "IND-MWCD-OSC-SOP-2025"
+      ],
+      "supporting_provisions": "IT Rules 2026 (2-hour takedown for non-consensual sexual imagery/deepfakes); DPDP Act 2023; OSC SOP 2025 (ref)",
+      "evidence_gap_reason": "MWCD OSC SOP 2025 PDF timed out; BNS/BNSS 2023 & MHA Women/Child manual pending manual acquisition.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Voyeurism' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    },
+    {
+      "category_entry_id": "WOMEN_SAFETY:WORKPLACE_SEXUAL_HARASSMENT",
+      "category_code": "WOMEN_SAFETY",
+      "subcategory_code": "WORKPLACE_SEXUAL_HARASSMENT",
+      "description": "Workplace sexual harassment",
+      "parent_primary_policy_id": "POL-PRIMARY-WOMEN_SAFETY",
+      "policy_id": "POL-SUB-WOMEN_SAFETY-WORKPLACE_SEXUAL_HARASSMENT",
+      "policy_version": "v1.0.0",
+      "effective_date": "UNCONFIGURED_PENDING_APPROVAL",
+      "approval_status": "PENDING_APPROVAL",
+      "source_coverage": "PARTIALLY_SUPPORTED",
+      "source_ids": [
+        "IND-MWCD-OSC-SOP-2025",
+        "IND-MWCD-MISSION-SHAKTI",
+        "IND-BNS-2023",
+        "IND-DPDP-ACT-2023"
+      ],
+      "supporting_provisions": "DPDP Act 2023 (downloaded); OSC SOP 2025 & Mission Shakti (ref, wcd.gov.in timed out); BNS 2023 (ref)",
+      "evidence_gap_reason": "Domain-specific MWCD OSC SOP 2025 PDF and BNS/BNSS 2023 PDFs require manual portal download.",
+      "classification_indicators": "Complaint matches validated CIPHER subcategory 'Workplace sexual harassment' under 'WOMEN_SAFETY'",
+      "evidence_and_info_requirements": "Structured incident narrative, occurrence date/time (if known), location/platform context, supporting documents where available (no CSAM/prohibited material).",
+      "sensitive_required": true,
+      "identity_hiding_required": true,
+      "human_review_required": true,
+      "clarification_condition": "classification_confidence < 0.85 or missing critical occurrence facts",
+      "department_code": "UNCONFIGURED",
+      "department_gap_reason": "No nationwide single department mapping established without authorized governance configuration.",
+      "sla_calendar_mode": "UNCONFIGURED",
+      "sla_gap_reason": "No verified uniform statutory SLA established for this subcategory; kept UNCONFIGURED.",
+      "escalation_conditions": "Escalated to designated human specialist when authorized department mapping is configured.",
+      "allowed_actions": [
+        "REQUEST_HUMAN_REVIEW"
+      ],
+      "prohibited_actions": [
+        "AUTO_CLOSE",
+        "AUTO_RESOLVE",
+        "AI_REJECT",
+        "AI_DETERMINE_LIABILITY"
+      ],
+      "required_obligations": [
+        "REDACT_PROTECTED_IDENTITY",
+        "RESTRICTED_SPECIALIST_ONLY",
+        "HUMAN_REVIEW_REQUIRED"
+      ],
+      "inherited_from_primary": true
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "id": "iaE1y8Rfa2KsGQxx",
+  "name": "06 - CIPHER Failure Management",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "n06-err",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n06-classify",
+      "name": "Classify & Sanitize Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const exec = $json.execution || {};\nconst wf = $json.workflow || {};\nconst rawMsg = String(exec.error?.message || 'Workflow error');\nconst safeMsg = rawMsg.replace(/(sk_[A-Za-z0-9_]+|EAA[A-Za-z0-9]{20,}|eyJhbGci[A-Za-z0-9_.-]+|bot\\d+:[A-Za-z0-9_-]+|postgresql:\\/\\/\\S+)/g, '[REDACTED]').slice(0, 300);\nlet cat = 'PROVIDER_FAILURE'; let retryable = true;\nif (/timeout|etimedout/i.test(safeMsg)) cat = 'TIMEOUT';\nelse if (/401|403|unauthorized|forbidden/i.test(safeMsg)) { cat = 'AUTHORIZATION_FAILURE'; retryable = false; }\nelse if (/402|credit|quota/i.test(safeMsg)) { cat = 'PROVIDER_FAILURE'; retryable = true; }\nelse if (/400|invalid|schema/i.test(safeMsg)) { cat = 'SCHEMA_VALIDATION_FAILURE'; retryable = false; }\nelse if (/unsupported/i.test(safeMsg)) { cat = 'UNSUPPORTED_FILE'; retryable = false; }\nelse if (/postgres|sql|database/i.test(safeMsg)) cat = 'DATABASE_FAILURE';\nreturn [{ json: { exec_id: String(exec.id || 'unknown'), wf_name: String(wf.name || 'unknown'), failure_category: cat, retryable, state: retryable ? 'RETRY_SCHEDULED' : 'MANUAL_REVIEW_REQUIRED', sanitized_message: safeMsg, idempotency_key: 'n8n:' + String(exec.id || 'unknown') } }];"
+      }
+    },
+    {
+      "id": "n06-rep",
+      "name": "Record Sanitized Failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        600,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.processing_failures (failure_id, operation_type, source_channel, source_record_ref, workflow_id, execution_id, failure_category, error_code, sanitized_diagnostic_message, retryable, state, attempt_count, max_attempts, next_retry_at, idempotency_key, first_failure_at, last_failure_at, created_at, updated_at) VALUES (gen_random_uuid()::text, 'workflow_execution', 'n8n', $1, $2, $1, $3, 'N8N_WORKFLOW_ERROR', $4, $5, $6, 0, 3, NOW() + INTERVAL '2 minutes', $7, NOW(), NOW(), NOW(), NOW()) ON CONFLICT (idempotency_key) DO NOTHING;",
+        "options": {
+          "queryReplacement": "={{ [$json.exec_id, $json.wf_name, $json.failure_category, $json.sanitized_message, $json.retryable, $json.state, $json.idempotency_key] }}"
+        }
+      }
+    },
+    {
+      "id": "n06-sched",
+      "name": "Schedule Retry Poll (Every 2 Min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        440
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n06-claim",
+      "name": "Claim Due Retry (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        380,
+        380
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_due_failure('n8n-failure-worker');",
+        "options": {}
+      }
+    },
+    {
+      "id": "n06-retry-dispatch",
+      "name": "Prepare Idempotent Retry or Dead-Letter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const f = $input.first().json;\nconst exhausted = Number(f.attempt_count || 0) >= Number(f.max_attempts || 3);\nreturn [{ json: { failure_id: f.failure_id, next_state: exhausted ? 'DEAD_LETTER' : 'RETRY_SCHEDULED', backoff_minutes: Math.min(60, Math.pow(2, Number(f.attempt_count || 1))) } }];"
+      }
+    },
+    {
+      "id": "n06-retry-save",
+      "name": "Persist Retry State & Backoff",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        820,
+        380
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.processing_failures SET state = $2, next_retry_at = NOW() + ($3 || ' minutes')::interval, updated_at = NOW() WHERE failure_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.failure_id, $json.next_state, String($json.backoff_minutes)] }}"
+        }
+      }
+    },
+    {
+      "id": "n06-outbox",
+      "name": "Claim Due Delivery Outbox (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        380,
+        560
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_due_outbox('n8n-failure-worker', 5);",
+        "options": {}
+      }
+    },
+    {
+      "id": "n06-outbox-route",
+      "name": "Route Outbox Channel (Without Re-Registering)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        600,
+        560
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "gmail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "gmail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n06-outbox-done",
+      "name": "Mark Delivery Outbox Processed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        840,
+        560
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.delivery_outbox SET status = 'SENT', delivered_at = NOW() WHERE outbox_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.outbox_id] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify & Sanitize Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify & Sanitize Failure": {
+      "main": [
+        [
+          {
+            "node": "Record Sanitized Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Retry Poll (Every 2 Min)": {
+      "main": [
+        [
+          {
+            "node": "Claim Due Retry (RPC)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Claim Due Delivery Outbox (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Due Retry (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Idempotent Retry or Dead-Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Idempotent Retry or Dead-Letter": {
+      "main": [
+        [
+          {
+            "node": "Persist Retry State & Backoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Due Delivery Outbox (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Route Outbox Channel (Without Re-Registering)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Outbox Channel (Without Re-Registering)": {
+      "main": [
+        [
+          {
+            "node": "Mark Delivery Outbox Processed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Delivery Outbox Processed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Delivery Outbox Processed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Delivery Outbox Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

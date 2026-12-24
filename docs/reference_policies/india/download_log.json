@@ -1,0 +1,172 @@
+[
+  {
+    "source_id": "IND-MHA-NCRP-OTHER-MANUAL",
+    "filename": "MHA_NCRP_CitizenManual_OtherCyberCrime_v10.pdf",
+    "url": "https://cybercrime.gov.in/UploadMedia/MHA-CitizenManualReportOtherCyberCrime-v10.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 16790
+  },
+  {
+    "source_id": "IND-MHA-NCRP-CPRGR-MANUAL",
+    "filename": "MHA_NCRP_CitizenManual_WomenChildCyberCrime_v10.pdf",
+    "url": "https://cybercrime.gov.in/UploadMedia/MHA-CitizenManualReportCPRGRcomplaints-v10.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 16790
+  },
+  {
+    "source_id": "IND-MHA-NCRP-FRAUD-INSTR",
+    "filename": "MHA_NCRP_CyberFraudReportingInstructions.pdf",
+    "url": "https://cybercrime.gov.in/UploadMedia/instructions_citizenreportingcyberfrauds.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 16790
+  },
+  {
+    "source_id": "IND-RBI-UNAUTH-TXN-2017",
+    "filename": "RBI_CustomerProtection_UnauthElectronicBanking_2017.html",
+    "url": "https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=11040&Mode=0&fn=2",
+    "expected_kind": "html",
+    "http_status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "status": "DOWNLOADED",
+    "bytes": 169005,
+    "sha256": "1fffff0f5903d63f14b77ce4851076bbe3098c3310f15cfc3cdc062ecf635d4d",
+    "retrieved_at": "2026-12-19T08:49:27.868421+00:00"
+  },
+  {
+    "source_id": "IND-RBI-IOS-2026",
+    "filename": "RBI_IntegratedOmbudsmanScheme_2026.pdf",
+    "url": "https://rbidocs.rbi.org.in/rdocs/content/pdfs/SCHEME16012026_A.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "application/pdf",
+    "status": "DOWNLOADED",
+    "bytes": 260017,
+    "sha256": "f119574982a073819d2286c3d016ef10e1fbeebed8e23864e40e885d950901b6",
+    "retrieved_at": "2026-12-19T08:49:52.907287+00:00"
+  },
+  {
+    "source_id": "IND-RBI-IOS-2026-FAQ",
+    "filename": "RBI_IntegratedOmbudsmanScheme_2026_FAQs.pdf",
+    "url": "https://rbi.org.in/commonman/Upload/English/FAQs/PDFs/RBIOS01072026.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "application/pdf",
+    "status": "DOWNLOADED",
+    "bytes": 168191,
+    "sha256": "db923b0fe96466e98510a151404c3022b5d8e3a48b51e304c142e354ba0dca66",
+    "retrieved_at": "2026-12-19T08:50:08.421873+00:00"
+  },
+  {
+    "source_id": "IND-NPCI-UPI-HELP-GUIDE",
+    "filename": "NPCI_UPI_Help_Brand_Guidelines.pdf",
+    "url": "https://www.npci.org.in/uploads/UPI_Help_Brand_Guidelines_86c8c28922.pdf",
+    "expected_kind": "pdf",
+    "http_status": 403,
+    "content_type": "text/html",
+    "status": "FAILED_HTTP",
+    "bytes": 445
+  },
+  {
+    "source_id": "IND-IT-ACT-2000",
+    "filename": "IndiaCode_IT_Act_2000_Updated.pdf",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/13116/1/it_act_2000_updated.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 6818
+  },
+  {
+    "source_id": "IND-BNS-2023",
+    "filename": "IndiaCode_Bharatiya_Nyaya_Sanhita_2023.pdf",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/20062/1/a202345.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 6818
+  },
+  {
+    "source_id": "IND-BNSS-2023",
+    "filename": "IndiaCode_Bharatiya_Nagarik_Suraksha_Sanhita_2023.pdf",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/20335/1/a2023-46.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "status": "REJECTED_NOT_PDF",
+    "bytes": 6818
+  },
+  {
+    "source_id": "IND-MEITY-IT-RULES-2026",
+    "filename": "MeitY_IT_Intermediary_Rules_Amendment_2026.pdf",
+    "url": "https://www.meity.gov.in/static/uploads/2026/03/0b576f2071694b52e4cd6bb1b6dfab1e.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "application/pdf",
+    "status": "DOWNLOADED",
+    "bytes": 437556,
+    "sha256": "a4c1a468dab5ffa29280a8d37a10a2a0d4d2644394ce5254db5b9eb714422c9d",
+    "retrieved_at": "2026-12-19T08:50:36.323301+00:00"
+  },
+  {
+    "source_id": "IND-CERTIN-DIR-70B",
+    "filename": "CERTIn_Directions_70B.html",
+    "url": "https://cert-in.org.in/Directions70B.jsp",
+    "expected_kind": "html",
+    "http_status": 200,
+    "content_type": "text/html;charset=ISO-8859-1",
+    "status": "DOWNLOADED",
+    "bytes": 67612,
+    "sha256": "bfa0ca433e93a3bf4ccedd52acb2b5492048de5e21c81d5cd1f92a2f2043687e",
+    "retrieved_at": "2026-12-19T08:51:11.228402+00:00"
+  },
+  {
+    "source_id": "IND-MWCD-OSC-SOP-2025",
+    "filename": "MWCD_OneStopCentre_SOP_2025.pdf",
+    "url": "https://wcd.gov.in/documents/uploaded/1755846406_UM0uhu4E0S.pdf",
+    "expected_kind": "pdf",
+    "status": "FAILED_EXCEPTION",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1006)"
+  },
+  {
+    "source_id": "IND-MWCD-MISSION-SHAKTI",
+    "filename": "MWCD_MissionShakti_Guidelines_2021_2026.pdf",
+    "url": "https://wcd.gov.in/images/uploaded/1710073163_vKz7hsjXBs.pdf",
+    "expected_kind": "pdf",
+    "status": "FAILED_EXCEPTION",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1006)"
+  },
+  {
+    "source_id": "IND-DPDP-ACT-2023",
+    "filename": "MeitY_DPDP_Act_2023.pdf",
+    "url": "https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "application/pdf",
+    "status": "DOWNLOADED",
+    "bytes": 182082,
+    "sha256": "4deb23981d3010c8225a2ff6149e7243dc2268455b299e283afebdd7b72a7d15",
+    "retrieved_at": "2026-12-19T08:51:22.141414+00:00"
+  },
+  {
+    "source_id": "IND-DPDP-RULES-2025-GAZ",
+    "filename": "MeitY_DPDP_Rules_2025_Gazette.pdf",
+    "url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+    "expected_kind": "pdf",
+    "http_status": 200,
+    "content_type": "application/pdf",
+    "status": "DOWNLOADED",
+    "bytes": 2492944,
+    "sha256": "eabc7d05e013144615d78ddc0e8b9c9aac1920e814f4fad38ce6560951f5aa08",
+    "retrieved_at": "2026-12-19T08:52:24.479745+00:00"
+  }
+]

@@ -1,0 +1,221 @@
+{
+  "id": "LNndPkbd3utUplFJ",
+  "name": "04 - CIPHER Evidence Processing",
+  "active": true,
+  "versionId": "a5f4617f-f394-4c28-a0fa-f23e9af70e2a",
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/v1/officer/evidence/process",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "n04-officer-wh",
+      "name": "Officer Trigger Webhook (On-Demand Document AI)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        224,
+        176
+      ],
+      "webhookId": "131959e2-d18a-4aa2-8aca-e934356624c2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "n04-sched",
+      "name": "Schedule Trigger (Local CLI Queue)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.cipher_claim_pending_evidence_job('n8n-local', 3);",
+        "options": {}
+      },
+      "id": "n04-claim",
+      "name": "Claim Pending Evidence Job (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        448,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "={{ 'cd /d \"D:\\\\CIPHER - Agentic AI\" && \"D:\\\\CIPHER - Agentic AI\\\\.venv\\\\Scripts\\\\python.exe\" -m app.evidence.cli --mode extract --evidence-id ' + $json.evidence_id + ' --file-path \"' + $json.safe_file_path + '\" --mime-type \"' + $json.safe_mime_type + '\" --expected-sha256 ' + $json.safe_sha256 }}"
+      },
+      "id": "n04-exec",
+      "name": "Run Local Python Extraction CLI",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.evidence_extractions SET processing_status = $2, extracted_text = $3, detected_language = $4, engine_name = $5, engine_version = $6, safe_error_code = $7, completed_at = NOW(), updated_at = NOW() WHERE evidence_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [JSON.parse($json.stdout).evidence_id, JSON.parse($json.stdout).status, JSON.parse($json.stdout).extracted_text || null, JSON.parse($json.stdout).detected_language || null, JSON.parse($json.stdout).engine || null, JSON.parse($json.stdout).engine_version || null, JSON.parse($json.stdout).safe_error_code || null] }}"
+        }
+      },
+      "id": "n04-save",
+      "name": "Persist Untrusted Extraction Result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nreturn [{ json: { evidence_id: body.evidence_id, action: body.action || 'Digitise', engine: 'sarvam-vision-1.5', extracted_text_untrusted: true, officer_triggered: true } }];"
+      },
+      "id": "n04-sarvam-docai",
+      "name": "Officer Audit & Sarvam Vision 1.5 Trigger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT evidence_id, storage_object_key, detected_mime_type, sha256_hash FROM public.evidence_records WHERE evidence_id = $1 LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.evidence_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        672,
+        400
+      ],
+      "id": "9a78f6ef-4989-4d4d-8ac9-ce9ca18406c7",
+      "name": "Fetch Immutable Evidence Metadata",
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst out = [];\nfor (const item of items) {\n  const d = item.json;\n  const evId = String(d.evidence_id || '').trim();\n  const sha = String(d.sha256_hash || '').trim();\n  const mime = String(d.detected_mime_type || '').trim();\n  const key = String(d.storage_object_key || '').trim();\n  if (!/^[A-Za-z0-9_-]{3,64}$/.test(evId)) throw new Error('Invalid evidence_id');\n  if (!/^[A-Fa-f0-9]{64}$/.test(sha)) throw new Error('Invalid sha256_hash');\n  if (!/^[a-z0-9.+/-]{3,127}$/i.test(mime)) throw new Error('Invalid detected_mime_type');\n  if (!/^[A-Za-z0-9_./\\\\-]{1,256}$/.test(key) || key.includes('..')) throw new Error('Invalid storage_object_key');\n  const norm = key.replace(/\\//g, '\\\\').replace(/^\\\\+/, '');\n  const safePath = norm.toLowerCase().startsWith('storage\\\\')\n    ? `D:\\\\CIPHER - Agentic AI\\\\${norm}`\n    : `D:\\\\CIPHER - Agentic AI\\\\storage\\\\private_evidence\\\\${norm}`;\n  out.push({ json: { evidence_id: evId, safe_file_path: safePath, safe_mime_type: mime, safe_sha256: sha } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        400
+      ],
+      "id": "acc25e2e-fcd6-48a5-9358-b126f928615d",
+      "name": "Validate CLI Inputs (Windows Safe)"
+    }
+  ],
+  "connections": {
+    "Officer Trigger Webhook (On-Demand Document AI)": {
+      "main": [
+        [
+          {
+            "node": "Officer Audit & Sarvam Vision 1.5 Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger (Local CLI Queue)": {
+      "main": [
+        [
+          {
+            "node": "Claim Pending Evidence Job (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Pending Evidence Job (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Immutable Evidence Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Local Python Extraction CLI": {
+      "main": [
+        [
+          {
+            "node": "Persist Untrusted Extraction Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Immutable Evidence Metadata": {
+      "main": [
+        [
+          {
+            "node": "Validate CLI Inputs (Windows Safe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate CLI Inputs (Windows Safe)": {
+      "main": [
+        [
+          {
+            "node": "Run Local Python Extraction CLI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

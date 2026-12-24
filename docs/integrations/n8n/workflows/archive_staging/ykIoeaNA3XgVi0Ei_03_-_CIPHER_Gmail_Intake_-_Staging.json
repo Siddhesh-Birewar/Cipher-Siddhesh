@@ -1,0 +1,992 @@
+{
+  "id": "ykIoeaNA3XgVi0Ei",
+  "name": "03 - CIPHER Gmail Intake - Staging",
+  "active_before_retirement": true,
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "includeSpamTrash": false,
+          "includeDrafts": false,
+          "q": "in:inbox -from:me -label:CIPHER_STAGING_PROCESSED -label:CIPHER_STAGING_FAILED -label:CIPHER_STAGING_IGNORED newer_than:1d",
+          "readStatus": "unread"
+        }
+      },
+      "id": "a2b44278-84c9-49ed-a32f-a0f575d500c6",
+      "name": "01 - Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $json.id + '?format=full' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {}
+      },
+      "id": "07b2b07f-4b48-4912-b004-1eba6936fba2",
+      "name": "02 - Get Full Gmail Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first()?.json ?? {};\nconst mailbox = \"shubham392007@gmail.com\";\nconst payload = msg.payload || {};\nconst headers = payload.headers || [];\n\nconst getHeader = (name) => {\n  const found = headers.find(h => String(h.name || \"\").toLowerCase() === name.toLowerCase());\n  return found ? String(found.value || \"\") : \"\";\n};\n\nconst fromRaw = getHeader(\"From\");\nconst toRaw = getHeader(\"To\");\nconst ccRaw = getHeader(\"Cc\");\nconst subjectRaw = getHeader(\"Subject\");\nconst dateRaw = getHeader(\"Date\");\nconst rfcMsgId = getHeader(\"Message-ID\");\nconst inReplyTo = getHeader(\"In-Reply-To\");\nconst references = getHeader(\"References\");\nconst autoSubmitted = getHeader(\"Auto-Submitted\").trim().toLowerCase();\nconst xAutoreply = getHeader(\"X-Autoreply\").trim().toLowerCase();\nconst precedence = getHeader(\"Precedence\").trim().toLowerCase();\n\nconst emailMatch = fromRaw.match(/<([^>]+)>/) || fromRaw.match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})/);\nconst fromEmail = emailMatch ? emailMatch[1].trim().toLowerCase() : \"\";\n\nconst isSelfSent = fromEmail === mailbox;\nconst isAutoHeader = (autoSubmitted && autoSubmitted !== \"no\") || Boolean(xAutoreply) || [\"bulk\", \"auto_reply\", \"junk\"].includes(precedence);\nconst isMailerDaemon = /^(mailer-daemon|postmaster)@/i.test(fromEmail);\nconst isAutomated = isSelfSent || isAutoHeader || isMailerDaemon;\n\nconst decodeB64Url = (b64u) => {\n  if (!b64u) return Buffer.alloc(0);\n  const b64 = String(b64u).replace(/-/g, \"+\").replace(/_/g, \"/\");\n  return Buffer.from(b64, \"base64\");\n};\n\nconst htmlToText = (html) => {\n  return String(html || \"\")\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, \" \")\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, \" \")\n    .replace(/<head[\\s\\S]*?<\\/head>/gi, \" \")\n    .replace(/<\\/(p|div|li|tr|h[1-6]|br\\s*\\/?)>/gi, \"\\n\")\n    .replace(/<br\\s*\\/?>/gi, \"\\n\")\n    .replace(/<[^>]+>/g, \"\")\n    .replace(/&nbsp;/gi, \" \")\n    .replace(/&amp;/gi, \"&\")\n    .replace(/&lt;/gi, \"<\")\n    .replace(/&gt;/gi, \">\")\n    .replace(/&quot;/gi, '\"')\n    .replace(/&#39;/gi, \"'\")\n    .replace(/\\n{3,}/g, \"\\n\\n\")\n    .trim();\n};\n\nconst plainParts = [];\nconst htmlParts = [];\nconst attachments = [];\n\nconst walkParts = (part) => {\n  if (!part || typeof part !== \"object\") return;\n  const mime = String(part.mimeType || \"\").toLowerCase();\n  const partHeaders = part.headers || [];\n  const dispHeader = partHeaders.find(h => String(h.name || \"\").toLowerCase() === \"content-disposition\");\n  const disp = dispHeader ? String(dispHeader.value || \"\").toLowerCase() : \"\";\n  const filename = String(part.filename || \"\").trim();\n  const body = part.body || {};\n\n  if (body.attachmentId || (filename && disp.includes(\"attachment\"))) {\n    attachments.push({\n      attachment_id: body.attachmentId || \"\",\n      filename: filename || `attachment_${attachments.length + 1}`,\n      mime_type: mime || \"application/octet-stream\",\n      size: Number(body.size || 0),\n      inline_data: body.data || \"\"\n    });\n  } else if (mime === \"text/plain\" && body.data) {\n    plainParts.push(decodeB64Url(body.data).toString(\"utf8\"));\n  } else if (mime === \"text/html\" && body.data) {\n    htmlParts.push(decodeB64Url(body.data).toString(\"utf8\"));\n  }\n\n  if (Array.isArray(part.parts)) {\n    for (const child of part.parts) walkParts(child);\n  }\n};\n\nwalkParts(payload);\n\nlet decodedBody = \"\";\nif (plainParts.length > 0) {\n  decodedBody = plainParts.join(\"\\n\\n\").replace(/\\r\\n/g, \"\\n\").trim();\n} else if (htmlParts.length > 0) {\n  decodedBody = htmlToText(htmlParts.join(\"\\n\"));\n}\n\nlet citizenLanguage = \"English\";\nif (/[\\u0900-\\u097F]/.test(decodedBody)) {\n  citizenLanguage = /(?:\u092e\u093e\u091d\u094d\u092f\u093e|\u0924\u0915\u094d\u0930\u093e\u0930|\u0915\u0943\u092a\u092f\u093e|\u0906\u0939\u0947\u0924|\u0928\u094b\u0902\u0926\u0935\u0923\u094d\u092f\u093e\u0938|\u092c\u0901\u0915)/.test(decodedBody) ? \"Marathi\" : \"Hindi\";\n}\n\nlet inputType = \"text\";\nif (!decodedBody && attachments.length > 0) {\n  const firstMime = attachments[0].mime_type;\n  if (firstMime.startsWith(\"image/\")) inputType = \"image\";\n  else if (firstMime.startsWith(\"audio/\")) inputType = \"audio\";\n  else if (firstMime.startsWith(\"video/\")) inputType = \"video\";\n  else inputType = \"document\";\n}\n\nconst submittedAt = msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : new Date().toISOString();\n\nreturn [{\n  json: {\n    event_id: `gmail-staging-${msg.id}`,\n    channel: \"gmail\",\n    external_account_id: mailbox,\n    external_message_id: String(msg.id || \"\"),\n    external_user_id: fromEmail,\n    external_chat_id: String(msg.threadId || \"\"),\n    citizen_language: citizenLanguage,\n    citizen_message: decodedBody,\n    input_type: inputType,\n    has_attachments: attachments.length > 0,\n    attachments,\n    submitted_at: submittedAt,\n    is_automated: isAutomated,\n    source_metadata: {\n      from: fromRaw,\n      to: toRaw,\n      cc: ccRaw,\n      subject: subjectRaw,\n      date: dateRaw,\n      rfc_message_id: rfcMsgId,\n      thread_id: String(msg.threadId || \"\"),\n      in_reply_to: inReplyTo,\n      references: references,\n      gmail_message_id: String(msg.id || \"\")\n    }\n  }\n}];"
+      },
+      "id": "22a6a3b4-2a78-4dd7-a2fe-ae6fcd293991",
+      "name": "03 - Decode MIME and Normalize Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-04-auto",
+              "leftValue": "={{ $json.is_automated === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ac34ece9-9535-4714-94af-c194894ef23e",
+      "name": "04 - Is Automated or Self-Sent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-05-valid",
+              "leftValue": "={{ Boolean($json.external_user_id) && ($json.citizen_message.trim().length > 0 || $json.has_attachments === true) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "36c199dc-d344-410c-a1fc-fc4891075a45",
+      "name": "05 - Validate Sender and Content",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst n = $input.first().json;\nconst payload = {\n  event_id: n.event_id,\n  channel: 'gmail',\n  external_account_id: n.external_account_id,\n  external_message_id: n.external_message_id,\n  external_user_id: n.external_user_id,\n  external_chat_id: n.external_chat_id,\n  citizen_language: n.citizen_language,\n  citizen_message: n.citizen_message,\n  input_type: n.input_type,\n  has_attachments: n.has_attachments,\n  submitted_at: n.submitted_at,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: $execution.id,\n  source_metadata: n.source_metadata\n};\nconst rawBody = JSON.stringify(payload);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST./api/v1/n8n/intake/ingest.${rawBody}`).digest('hex');\nreturn [{ json: { rawBody, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "736b6ae6-b411-40ad-8569-d812d05cca21",
+      "name": "06 - Prepare Original CIPHER Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "cf96404d-a315-464b-ae45-313788a22055",
+      "name": "07 - FastAPI - Persist Original Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        288
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-08-dup",
+              "leftValue": "={{ $json.duplicate === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "030c569d-7209-48f2-a8ac-a88739cb0d67",
+      "name": "08 - IF Duplicate Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-09-hasatt",
+              "leftValue": "={{ $('03 - Decode MIME and Normalize Event').first().json.has_attachments === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "31b9842b-fc96-4850-9fff-20bd03f29e4d",
+      "name": "09 - Has Attachments?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = $('03 - Decode MIME and Normalize Event').first().json;\nconst ing = $('07 - FastAPI - Persist Original Email').first().json;\nconst atts = norm.attachments || [];\nif (atts.length === 0) return [];\nreturn atts.map(a => ({\n  json: {\n    gmail_message_id: norm.external_message_id,\n    attachment_id: a.attachment_id,\n    filename: a.filename,\n    mime_type: a.mime_type,\n    size: a.size,\n    inline_data: a.inline_data || '',\n    external_account_id: norm.external_account_id,\n    conversation_id: ing.conversation_id,\n    draft_id: ing.draft_id,\n    message_id: ing.message_id\n  }\n}));"
+      },
+      "id": "f71015d5-8f09-4394-9ab0-22014b905763",
+      "name": "10a - Expand Attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $json.gmail_message_id + '/attachments/' + $json.attachment_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {}
+      },
+      "id": "0eccfeca-a003-45f0-a1c8-0a7ecf0fb4f5",
+      "name": "10b - Download Gmail Attachment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2208,
+        224
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst items = $input.all();\nconst metaItems = $('10a - Expand Attachments').all();\nconst results = [];\nfor (let i = 0; i < items.length; i++) {\n  const dl = items[i].json;\n  const meta = metaItems[i].json;\n  const b64u = dl.data || meta.inline_data || '';\n  if (!b64u) {\n    throw new Error(`Missing attachment bytes for ${meta.filename}`);\n  }\n  const b64 = String(b64u).replace(/-/g, '+').replace(/_/g, '/');\n  const binBuf = Buffer.from(b64, 'base64');\n  const boundary = '----CipherGmailBoundary' + crypto.randomBytes(8).toString('hex');\n  const parts = [];\n  const addField = (name, val) => {\n    parts.push(Buffer.from(`--${boundary}\\r\\nContent-Disposition: form-data; name=\"${name}\"\\r\\n\\r\\n${val}\\r\\n`, 'utf8'));\n  };\n  addField('channel', 'gmail');\n  addField('external_account_id', meta.external_account_id);\n  addField('conversation_id', meta.conversation_id);\n  addField('draft_id', meta.draft_id);\n  addField('message_id', meta.message_id);\n  parts.push(Buffer.from(`--${boundary}\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"${meta.filename}\"\\r\\nContent-Type: ${meta.mime_type}\\r\\n\\r\\n`, 'utf8'));\n  parts.push(binBuf);\n  parts.push(Buffer.from(`\\r\\n--${boundary}--\\r\\n`, 'utf8'));\n  const bodyBuf = Buffer.concat(parts);\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const secret = $env.CIPHER_N8N_HMAC_SECRET || '';\n  const canonical = Buffer.concat([Buffer.from(`${ts}.POST./api/v1/n8n/evidence.`, 'utf8'), bodyBuf]);\n  const sig = crypto.createHmac('sha256', secret).update(canonical).digest('hex');\n  const res = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'http://127.0.0.1:8011/api/v1/n8n/evidence',\n    headers: {\n      'X-N8N-Service-Token': $env.CIPHER_N8N_SERVICE_TOKEN || '',\n      'X-N8N-Timestamp': ts,\n      'X-N8N-Signature': `sha256=${sig}`,\n      'Content-Type': `multipart/form-data; boundary=${boundary}`\n    },\n    body: bodyBuf,\n    json: true\n  });\n  results.push({ json: res });\n}\nreturn [results[0]];"
+      },
+      "id": "ee9e6aea-2b9b-487a-8f59-3efe6629a953",
+      "name": "10c - Upload Evidence to FastAPI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        224
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-11-hastext",
+              "leftValue": "={{ $('03 - Decode MIME and Normalize Event').first().json.citizen_message.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1212be3a-e275-4c22-8ca2-68047c86fb2e",
+      "name": "11 - Has Text Body?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst norm = $('03 - Decode MIME and Normalize Event').first().json;\nconst ing = $('07 - FastAPI - Persist Original Email').first().json;\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.GET./api/v1/n8n/conversations/context.`).digest('hex');\nreturn [{ json: { conversation_id: ing.conversation_id, channel: 'gmail', external_account_id: norm.external_account_id, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "f997cf2d-4170-434b-8d17-e51b76cc41a7",
+      "name": "12 - Sign Context Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8011/api/v1/n8n/conversations/context",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "conversation_id",
+              "value": "={{ $json.conversation_id }}"
+            },
+            {
+              "name": "channel",
+              "value": "={{ $json.channel }}"
+            },
+            {
+              "name": "external_account_id",
+              "value": "={{ $json.external_account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1f51f82-94e3-4b07-9dbf-fa46a289defc",
+      "name": "12b - Retrieve Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3088,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $input.first().json;\nconst ing = $('07 - FastAPI - Persist Original Email').first().json;\nconst norm = $('03 - Decode MIME and Normalize Event').first().json;\nreturn [{ json: {\n  workflowState: 'PROCESSING',\n  event_id: norm.event_id,\n  message_id: ing.message_id,\n  conversation_id: ctx.conversation_id,\n  draft_id: ctx.draft_id,\n  input_channel: 'gmail',\n  citizen_language: ctx.citizen_language,\n  citizen_message: norm.citizen_message,\n  previous_messages: ctx.messages || [],\n  already_asked_fields: ctx.asked_fields || [],\n  required_fields: ctx.required_fields || [],\n  evidence_metadata: ctx.evidence || [],\n  submitted_at: norm.submitted_at\n} }];"
+      },
+      "id": "ac7d4bcc-6f7a-48b0-9a9c-b09a1ad595e4",
+      "name": "12c - Prepare AI Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7DpqDH9ickxCQH5I",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "359e4a67-109c-4149-ac4d-4cf26cae7ca5",
+      "name": "13 - Execute Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst aiOut = $input.first().json;\nconst prep = $('12c - Prepare AI Input').first().json;\nif (!aiOut || aiOut.processing_status !== 'STRUCTURED' || !aiOut.structured_grievance || typeof aiOut.structured_grievance.citizen_response !== 'string') {\n  throw new Error('INVALID_OUTPUT: missing structured_grievance');\n}\nconst sg = aiOut.structured_grievance;\nconst rawExtracted = sg.extracted_fields || {};\nconst flatExtracted = {};\nfor (const [k, v] of Object.entries(rawExtracted)) {\n  if (v === null || v === undefined) flatExtracted[k] = null;\n  else if (Array.isArray(v)) flatExtracted[k] = v.length > 0 ? v.join(', ') : null;\n  else { const s = String(v).trim(); flatExtracted[k] = s.length > 0 ? s : null; }\n}\nconst followUp = (sg.follow_up && sg.follow_up.field_key && sg.follow_up.question)\n  ? { field_key: String(sg.follow_up.field_key), question_text: String(sg.follow_up.question) }\n  : null;\nconst body = {\n  event_id: `ai-${$execution.id}`,\n  message_id: prep.message_id,\n  conversation_id: prep.conversation_id,\n  draft_id: prep.draft_id,\n  n8n_workflow_id: $workflow.id,\n  n8n_execution_id: $execution.id,\n  ai_provider: aiOut.provider || 'SARVAM',\n  ai_model: aiOut.actual_model || 'sarvam-105b-conversations',\n  prompt_version: 'v1',\n  structured_grievance: flatExtracted,\n  citizen_response: sg.citizen_response,\n  follow_up: followUp,\n  missing_fields: Array.isArray(sg.missing_fields) ? sg.missing_fields : [],\n  uncertainty_notes: Array.isArray(sg.uncertainty_notes) ? sg.uncertainty_notes : [],\n  review_required: sg.review_required !== false,\n  usage: aiOut.usage || {}\n};\nconst rawBody = JSON.stringify(body);\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst secret = $env.CIPHER_N8N_HMAC_SECRET || '';\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.POST./api/v1/n8n/intake/ai-result.${rawBody}`).digest('hex');\nreturn [{ json: { rawBody, ts, sig: `sha256=${sig}` } }];"
+      },
+      "id": "4deb1404-a7f1-4758-a599-bb083235cb7f",
+      "name": "13b - Validate and Sign AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8011/api/v1/n8n/intake/ai-result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Service-Token",
+              "value": "={{ $env.CIPHER_N8N_SERVICE_TOKEN }}"
+            },
+            {
+              "name": "X-N8N-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.sig }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "f242ac64-80b0-463e-97bd-7dd92414da75",
+      "name": "14 - Persist AI Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3968,
+        384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gm-15-validresp",
+              "leftValue": "={{ $json.duplicate_callback !== true && typeof $json.permitted_citizen_response === 'string' && $json.permitted_citizen_response.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eb5c301b-1d34-4e2e-9862-2a0e431cbc61",
+      "name": "15 - Is Validated Response Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4176,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('03 - Decode MIME and Normalize Event').first().json.external_message_id }}",
+        "emailType": "text",
+        "message": "={{ $json.permitted_citizen_response }}",
+        "options": {}
+      },
+      "id": "f89f3827-ddf3-4805-8cad-ea40ff9b7412",
+      "name": "16 - Gmail - Reply to Original Thread",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4400,
+        384
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "webhookId": "5db19e1a-3023-4af8-9c77-ab2e6ac54280",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('03 - Decode MIME and Normalize Event').first().json.external_message_id }}",
+        "emailType": "text",
+        "message": "Your attachment has been securely received and stored with your CIPHER grievance draft (extraction pending). Please reply with a brief description of your grievance if you have not already.",
+        "options": {}
+      },
+      "id": "f30ee5cc-f95b-4549-aa74-8467648fa7a5",
+      "name": "16b - Reply Attachment Acknowledgment",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2864,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "webhookId": "7ea1b383-4b3c-46a0-9b50-93030d1f852d",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $('03 - Decode MIME and Normalize Event').first().json.external_message_id + '/modify' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ addLabelIds: ['Label_1'], removeLabelIds: ['UNREAD'] }) }}",
+        "options": {}
+      },
+      "id": "b451f8f7-e963-4dcc-8dd0-fca50b8601a4",
+      "name": "17 - Apply Processed Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4640,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nlet ing = null;\ntry { ing = $('07 - FastAPI - Persist Original Email').first().json; } catch (e) {}\nconst errMsg = ($input.first()?.json?.error?.message) ? String($input.first().json.error.message) : 'Gmail workflow processing failed';\nif (ing && ing.message_id && ing.conversation_id && ing.draft_id) {\n  const body = {\n    event_id: `fail-${$execution.id}`,\n    message_id: ing.message_id,\n    conversation_id: ing.conversation_id,\n    draft_id: ing.draft_id,\n    n8n_workflow_id: $workflow.id,\n    n8n_execution_id: $execution.id,\n    provider: 'sarvam',\n    model: 'sarvam-105b-conversations',\n    error_code: 'GMAIL_PROCESSING_FAILED',\n    error_message: errMsg.slice(0, 350),\n    retryable: true,\n    attempt_number: 1\n  };\n  const rawBody = JSON.stringify(body);\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const secret = $env.CIPHER_N8N_HMAC_SECRET || '';\n  const sig = crypto.createHmac('sha256', secret).update(`${ts}.POST./api/v1/n8n/intake/ai-failure.${rawBody}`).digest('hex');\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: 'http://127.0.0.1:8011/api/v1/n8n/intake/ai-failure',\n      headers: {\n        'X-N8N-Service-Token': $env.CIPHER_N8N_SERVICE_TOKEN || '',\n        'X-N8N-Timestamp': ts,\n        'X-N8N-Signature': `sha256=${sig}`,\n        'Content-Type': 'application/json'\n      },\n      body: rawBody\n    });\n  } catch (e) {}\n}\nreturn [{ json: { failed: true, message: errMsg.slice(0, 200) } }];"
+      },
+      "id": "b42c2546-c7dc-40e2-8a2c-7e81c3834f91",
+      "name": "18 - Handle Controlled Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + ($('03 - Decode MIME and Normalize Event').first().json.external_message_id || $('01 - Gmail Trigger').first().json.id) + '/modify' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ addLabelIds: ['Label_2'] }) }}",
+        "options": {}
+      },
+      "id": "7cb28f30-17c3-4de1-80f5-77d705897b96",
+      "name": "19 - Apply Failed Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2736,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $('03 - Decode MIME and Normalize Event').first().json.external_message_id + '/modify' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ addLabelIds: ['Label_3'], removeLabelIds: ['UNREAD'] }) }}",
+        "options": {}
+      },
+      "id": "99703548-1f05-4de8-ace9-ac6ed924b3ce",
+      "name": "19a - Apply Ignored Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1104,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "01 - Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Get Full Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Get Full Gmail Message": {
+      "main": [
+        [
+          {
+            "node": "03 - Decode MIME and Normalize Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Decode MIME and Normalize Event": {
+      "main": [
+        [
+          {
+            "node": "04 - Is Automated or Self-Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Is Automated or Self-Sent?": {
+      "main": [
+        [
+          {
+            "node": "19a - Apply Ignored Label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Validate Sender and Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Validate Sender and Content": {
+      "main": [
+        [
+          {
+            "node": "06 - Prepare Original CIPHER Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "19a - Apply Ignored Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Prepare Original CIPHER Payload": {
+      "main": [
+        [
+          {
+            "node": "07 - FastAPI - Persist Original Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 - FastAPI - Persist Original Email": {
+      "main": [
+        [
+          {
+            "node": "08 - IF Duplicate Message?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 - IF Duplicate Message?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "09 - Has Attachments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 - Has Attachments?": {
+      "main": [
+        [
+          {
+            "node": "10a - Expand Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 - Sign Context Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10a - Expand Attachments": {
+      "main": [
+        [
+          {
+            "node": "10b - Download Gmail Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10b - Download Gmail Attachment": {
+      "main": [
+        [
+          {
+            "node": "10c - Upload Evidence to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10c - Upload Evidence to FastAPI": {
+      "main": [
+        [
+          {
+            "node": "11 - Has Text Body?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Has Text Body?": {
+      "main": [
+        [
+          {
+            "node": "12 - Sign Context Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "16b - Reply Attachment Acknowledgment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Sign Context Request": {
+      "main": [
+        [
+          {
+            "node": "12b - Retrieve Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12b - Retrieve Context": {
+      "main": [
+        [
+          {
+            "node": "12c - Prepare AI Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12c - Prepare AI Input": {
+      "main": [
+        [
+          {
+            "node": "13 - Execute Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 - Execute Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "13b - Validate and Sign AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13b - Validate and Sign AI Result": {
+      "main": [
+        [
+          {
+            "node": "14 - Persist AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 - Persist AI Result": {
+      "main": [
+        [
+          {
+            "node": "15 - Is Validated Response Available?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15 - Is Validated Response Available?": {
+      "main": [
+        [
+          {
+            "node": "16 - Gmail - Reply to Original Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16 - Gmail - Reply to Original Thread": {
+      "main": [
+        [
+          {
+            "node": "17 - Apply Processed Label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16b - Reply Attachment Acknowledgment": {
+      "main": [
+        [
+          {
+            "node": "17 - Apply Processed Label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "18 - Handle Controlled Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18 - Handle Controlled Failure": {
+      "main": [
+        [
+          {
+            "node": "19 - Apply Failed Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Xc7o10qlwTiVvMGt",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

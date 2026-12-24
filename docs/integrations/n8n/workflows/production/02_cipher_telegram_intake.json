@@ -1,0 +1,1351 @@
+{
+  "id": "Ir69KVHCOONTKtEQ",
+  "name": "02 - CIPHER Telegram Intake",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx"
+  },
+  "nodes": [
+    {
+      "id": "n02-sched",
+      "name": "Schedule Poll (Every 15s)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n02-offset",
+      "name": "Get Persisted Telegram Offset",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(MAX(update_id), 0) + 1 AS next_offset FROM public.telegram_updates;",
+        "options": {}
+      }
+    },
+    {
+      "id": "n02-poll",
+      "name": "Telegram getUpdates (@CIPHER_Intake_Bot)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/getUpdates?timeout=5&offset=' + $json.next_offset }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "n02-filt",
+      "name": "Normalize Updates, Callbacks & Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const updates = $input.first().json.result || [];\nconst LANGS = {\n  'en-IN': { name: 'English', native: 'English', aliases: ['english','en','en-in'] },\n  'hi-IN': { name: 'Hindi', native: 'हिन्दी', aliases: ['hindi','हिन्दी','हिंदी','hi','hi-in'] },\n  'mr-IN': { name: 'Marathi', native: 'मराठी', aliases: ['marathi','मराठी','mr','mr-in'] },\n  'bn-IN': { name: 'Bengali', native: 'বাংলা', aliases: ['bengali','bangla','বাংলা','bn','bn-in'] },\n  'gu-IN': { name: 'Gujarati', native: 'ગુજરાતી', aliases: ['gujarati','ગુજરાતી','gu','gu-in'] },\n  'ta-IN': { name: 'Tamil', native: 'தமிழ்', aliases: ['tamil','தமிழ்','ta','ta-in'] },\n  'te-IN': { name: 'Telugu', native: 'తెలుగు', aliases: ['telugu','తెలుగు','te','te-in'] },\n  'kn-IN': { name: 'Kannada', native: 'ಕನ್ನಡ', aliases: ['kannada','ಕನ್ನಡ','kn','kn-in'] },\n  'ml-IN': { name: 'Malayalam', native: 'മലയാളം', aliases: ['malayalam','മലയാളം','ml','ml-in'] },\n  'pa-IN': { name: 'Punjabi', native: 'ਪੰਜਾਬੀ', aliases: ['punjabi','ਪੰਜਾਬੀ','pa','pa-in'] }\n};\nfunction resolveLang(val) {\n  const v = String(val || '').trim().toLowerCase();\n  if (!v) return null;\n  for (const [code, m] of Object.entries(LANGS)) {\n    if (code.toLowerCase() === v || m.aliases.includes(v)) return { code, ...m };\n  }\n  return null;\n}\nconst out = [];\nfor (const u of updates) {\n  const msg = u.message || (u.callback_query && u.callback_query.message) || {};\n  const from = (u.callback_query && u.callback_query.from) || msg.from;\n  const chatId = msg.chat ? String(msg.chat.id) : '';\n  const cbId = u.callback_query ? String(u.callback_query.id || '') : '';\n  const cbData = u.callback_query ? String(u.callback_query.data || '') : '';\n  const ignored = !from || from.is_bot || (msg.chat && msg.chat.type !== 'private');\n  const rawTxt = cbData || msg.text || msg.caption || '';\n  const entities = Array.isArray(msg.entities) ? msg.entities : [];\n  const cmdEntity = entities.find(e => e.type === 'bot_command' && e.offset === 0);\n  const cmdClean = rawTxt.replace(/^(\\/[a-zA-Z0-9_]+)@[a-zA-Z0-9_]+/, '$1').trim();\n  let eventKind = 'text';\n  let explicitMode = null;\n  let reqAction = 'MESSAGE';\n  let selLang = null;\n  if (ignored) eventKind = 'ignored';\n  else if (cbData.startsWith('lang:')) {\n    selLang = resolveLang(cbData.slice(5));\n    eventKind = selLang ? 'lang_select' : 'lang_unsupported';\n  } else if (cbData === 'mode:freeform') { eventKind = 'callback'; explicitMode = 'FREEFORM'; reqAction = 'SELECT_MODE'; }\n  else if (cbData === 'mode:guided') { eventKind = 'callback'; explicitMode = 'GUIDED'; reqAction = 'SELECT_MODE'; }\n  else if (cbData === 'confirm:submit') { eventKind = 'callback'; reqAction = 'CONFIRM'; }\n  else if (cbId) eventKind = 'callback';\n  else if (/^\\/language(?:\\s+(.*))?$/i.test(cmdClean)) {\n    const arg = (cmdClean.match(/^\\/language(?:\\s+(.*))?$/i)[1] || '').trim();\n    if (!arg) eventKind = 'language';\n    else { selLang = resolveLang(arg); eventKind = selLang ? 'lang_select' : 'lang_unsupported'; }\n  } else if (/^\\/start(?:\\s|$)/i.test(cmdClean)) eventKind = 'start';\n  else if (/^\\/help(?:\\s|$)/i.test(cmdClean)) eventKind = 'help';\n  else if (msg.voice || msg.audio || msg.document || msg.photo) eventKind = 'media';\n  const fileId = (msg.voice && msg.voice.file_id) || (msg.audio && msg.audio.file_id) || (msg.document && msg.document.file_id) || (msg.photo && msg.photo[msg.photo.length - 1]?.file_id) || null;\n  let mediaType = null; let mimeType = null;\n  if (msg.voice || msg.audio) { mediaType = 'audio'; mimeType = (msg.voice && msg.voice.mime_type) || (msg.audio && msg.audio.mime_type) || 'audio/ogg'; }\n  else if (msg.photo) { mediaType = 'image'; mimeType = 'image/jpeg'; }\n  else if (msg.document) { const dm = String(msg.document.mime_type || 'application/pdf'); mediaType = dm.startsWith('image/') ? 'image' : (dm.startsWith('audio/') ? 'audio' : 'document'); mimeType = dm; }\n  out.push({ json: { update_id: u.update_id, event_kind: eventKind, req_action: reqAction, callback_query_id: cbId, callback_data: cbData, explicit_intake_mode: explicitMode, selected_lang_code: selLang ? selLang.code : null, selected_lang_name: selLang ? selLang.name : null, selected_lang_native: selLang ? selLang.native : null, chat_id: chatId || 'ignored', user_id: from ? String(from.id) : 'ignored', session_id: `tg:${from?.id || '0'}:${chatId || '0'}`, channel: 'telegram', processing_mode: 'online', message_id: String(u.update_id), message_text: rawTxt, file_id: fileId, media_type: mediaType, mime_type: mimeType, idempotency_key: `tg:${u.update_id}` } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "n02-pg",
+      "name": "Persist Immutable Telegram Update",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        740,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.telegram_updates (update_id, telegram_user_id, telegram_chat_id, message_type, original_text, processing_status, received_at) VALUES ($1::bigint, NULLIF($2::text,'')::bigint, COALESCE(NULLIF($3::text,'')::bigint, 0), $4::text, $5::text, 'RECEIVED', NOW()) ON CONFLICT (update_id) DO NOTHING RETURNING update_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.update_id, $json.user_id === 'ignored' ? '' : $json.user_id, $json.chat_id === 'ignored' ? '' : $json.chat_id, $json.event_kind, $json.message_text || ''] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n02-lang-pref",
+      "name": "Lookup Citizen Language Preference",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        900,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT conversation_id, preferred_language, preferred_language_code, field_provenance_json, intake_mode, session_state, draft_status, current_question_key, collected_fields_json FROM public.conversations WHERE channel = 'telegram' AND external_user_id = $1::text ORDER BY (conversation_id = $2::text) DESC, updated_at DESC LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Updates, Callbacks & Media').item.json.user_id, $('Normalize Updates, Callbacks & Media').item.json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n02-route",
+      "name": "Route Telegram Event Kind",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1080,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "language",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "language"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "lang_select",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lang_select"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "lang_unsupported",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lang_unsupported"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "callback",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "callback"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Updates, Callbacks & Media').item.json.event_kind }}",
+                    "rightValue": "media",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "media"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n02-lang-kb",
+      "name": "Send Language Picker Keyboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        -180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Normalize Updates, Callbacks & Media').item.json.chat_id, text: 'Please select your preferred language for CIPHER:', reply_markup: { inline_keyboard: [[{text:'English',callback_data:'lang:en-IN'},{text:'हिन्दी — Hindi',callback_data:'lang:hi-IN'}],[{text:'मराठी — Marathi',callback_data:'lang:mr-IN'},{text:'বাংলা — Bengali',callback_data:'lang:bn-IN'}],[{text:'ગુજરાતી — Gujarati',callback_data:'lang:gu-IN'},{text:'தமிழ் — Tamil',callback_data:'lang:ta-IN'}],[{text:'తెలుగు — Telugu',callback_data:'lang:te-IN'},{text:'ಕನ್ನಡ — Kannada',callback_data:'lang:kn-IN'}],[{text:'മലയാളം — Malayalam',callback_data:'lang:ml-IN'},{text:'ਪੰਜਾਬੀ — Punjabi',callback_data:'lang:pa-IN'}]] } }) }}"
+      }
+    },
+    {
+      "id": "n02-lang-ack",
+      "name": "Acknowledge Language Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/answerCallbackQuery' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ callback_query_id: $('Normalize Updates, Callbacks & Media').item.json.callback_query_id || 'noop' }) }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n02-save-lang",
+      "name": "Persist Citizen Language Preference",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        -40
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd_user AS (  UPDATE public.conversations SET preferred_language = $3::text, preferred_language_code = $4::text,   field_provenance_json = COALESCE(NULLIF(field_provenance_json, ''), '{}')::jsonb || jsonb_build_object('language_source', 'explicit_selection', 'language_code', $4::text, 'language_name', $3::text, 'native_name', $5::text, 'language_selected_at', NOW()::text)::jsonb,   updated_at = NOW()   WHERE channel = 'telegram' AND external_user_id = $2::text) INSERT INTO public.conversations (conversation_id, channel, external_user_id, external_chat_id, preferred_language, preferred_language_code, field_provenance_json, email_verification_status, state, state_version, draft_status, voice_response_enabled, intake_mode, session_state, processing_mode, domain_code, created_at, updated_at) VALUES ($1::text, 'telegram', $2::text, $6::text, $3::text, $4::text, jsonb_build_object('language_source', 'explicit_selection', 'language_code', $4::text, 'language_name', $3::text, 'native_name', $5::text, 'language_selected_at', NOW()::text)::text, 'unverified', 'active', 1, 'DRAFT', false, 'FREEFORM', 'NEW', 'online', 'general_grievance', NOW(), NOW()) ON CONFLICT (conversation_id) DO UPDATE SET preferred_language = EXCLUDED.preferred_language, preferred_language_code = EXCLUDED.preferred_language_code, field_provenance_json = COALESCE(NULLIF(public.conversations.field_provenance_json, ''), '{}')::jsonb || EXCLUDED.field_provenance_json::jsonb, updated_at = NOW() RETURNING conversation_id, preferred_language, preferred_language_code, session_state, draft_status, current_question_key, collected_fields_json;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Updates, Callbacks & Media').item.json.session_id, $('Normalize Updates, Callbacks & Media').item.json.user_id, $('Normalize Updates, Callbacks & Media').item.json.selected_lang_name, $('Normalize Updates, Callbacks & Media').item.json.selected_lang_code, $('Normalize Updates, Callbacks & Media').item.json.selected_lang_native, $('Normalize Updates, Callbacks & Media').item.json.chat_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n02-lang-after",
+      "name": "Prepare Post-Language-Select Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1740,
+        -40
+      ],
+      "parameters": {
+        "jsCode": "const ev = $('Normalize Updates, Callbacks & Media').item.json;\nconst row = $input.first().json || {};\nconst langCode = ev.selected_lang_code || 'en-IN';\nconst langName = ev.selected_lang_name || 'English';\nconst langNative = ev.selected_lang_native || 'English';\nlet collected = {};\ntry { collected = JSON.parse(row.collected_fields_json || '{}') || {}; } catch { collected = {}; }\nconst hasDraft = Object.keys(collected).length > 0 && !['NEW','SUBMITTED','CANCELLED'].includes(String(row.session_state || 'NEW'));\nconst qPrompts = {\n  incident_description: 'What problem are you facing? Please describe what happened.',\n  location: 'Where exactly is this problem occurring? Please share the area, road or building name, and a nearby landmark.',\n  incident_duration: 'Since when have you been facing this problem?',\n  requested_resolution: 'What action would you like the concerned department to take?',\n  citizen_name: 'What is your full name for the grievance record?',\n  citizen_phone: 'What mobile number should the concerned department use to contact you about this complaint?'\n};\nlet replyText = ''; let replyMarkup = null;\nif (!hasDraft) {\n  replyText = `Language set to ${langNative} (${langName}).\\n\\nWelcome to CIPHER. Choose how you would like to submit your grievance:`;\n  replyMarkup = { inline_keyboard: [[{ text: 'Explain My Grievance', callback_data: 'mode:freeform' }], [{ text: 'Guided Grievance Registration', callback_data: 'mode:guided' }]] };\n} else if (row.session_state === 'AWAITING_CONFIRMATION') {\n  const val = k => String(collected[k]?.value_text || collected[k] || '').trim();\n  replyText = `Language switched to ${langNative} (${langName}). Your existing grievance draft has been preserved.\\n\\nGrievance Summary\\n- Problem: ${val('incident_description')}\\n- Category: ${val('category') || 'General Public Grievance'}\\n- Location: ${val('location')}\\n- Issue duration: ${val('incident_duration')}\\n- Responsible department: ${val('responsible_department') || 'Concerned Grievance Redressal Officer'}\\n- Requested resolution: ${val('requested_resolution')}\\n- Citizen name: ${val('citizen_name')}\\n- Contact number: ${val('citizen_phone')}\\n\\nPlease review the details above and choose Confirm and Submit to register this grievance.`;\n  replyMarkup = { inline_keyboard: [[{ text: 'Confirm and Submit', callback_data: 'confirm:submit' }], [{ text: 'Edit Details', callback_data: 'confirm:edit' }, { text: 'Save for Later', callback_data: 'confirm:pause' }]] };\n} else {\n  const pq = qPrompts[row.current_question_key] || 'Please continue sharing the details for your grievance.';\n  replyText = `Language switched to ${langNative} (${langName}). Your existing grievance draft has been preserved.\\n\\n${pq}`;\n}\nreturn [{ json: { chat_id: ev.chat_id, lang_code: langCode, reply_text: replyText, reply_markup: replyMarkup } }];"
+      }
+    },
+    {
+      "id": "n02-lang-need-trans",
+      "name": "Needs Language Reply Translation?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1940,
+        -40
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.lang_code.startsWith('en') ? 'english' : 'translate' }}",
+                    "rightValue": "translate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "translate"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n02-lang-trans",
+      "name": "Sarvam Translate Language Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2140,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: $json.reply_text.slice(0, 1900), source_language_code: 'en-IN', target_language_code: $json.lang_code, model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n02-lang-send",
+      "name": "Send Language Selection Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2340,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ chat_id: $('Prepare Post-Language-Select Reply').item.json.chat_id, text: $json.translated_text || $('Prepare Post-Language-Select Reply').item.json.reply_text }, $('Prepare Post-Language-Select Reply').item.json.reply_markup ? { reply_markup: $('Prepare Post-Language-Select Reply').item.json.reply_markup } : {})) }}"
+      }
+    },
+    {
+      "id": "n02-unsup-ack",
+      "name": "Acknowledge Unsupported Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/answerCallbackQuery' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ callback_query_id: $('Normalize Updates, Callbacks & Media').item.json.callback_query_id || 'noop' }) }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n02-unsup-send",
+      "name": "Send Unsupported Language Notice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Normalize Updates, Callbacks & Media').item.json.chat_id, text: 'That language is not supported. Please choose one of the supported languages below:', reply_markup: { inline_keyboard: [[{text:'English',callback_data:'lang:en-IN'},{text:'हिन्दी — Hindi',callback_data:'lang:hi-IN'}],[{text:'मराठी — Marathi',callback_data:'lang:mr-IN'},{text:'বাংলা — Bengali',callback_data:'lang:bn-IN'}],[{text:'ગુજરાતી — Gujarati',callback_data:'lang:gu-IN'},{text:'தமிழ் — Tamil',callback_data:'lang:ta-IN'}],[{text:'తెలుగు — Telugu',callback_data:'lang:te-IN'},{text:'ಕನ್ನಡ — Kannada',callback_data:'lang:kn-IN'}],[{text:'മലയാളം — Malayalam',callback_data:'lang:ml-IN'},{text:'ਪੰਜਾਬੀ — Punjabi',callback_data:'lang:pa-IN'}]] } }) }}"
+      }
+    },
+    {
+      "id": "n02-start-reset",
+      "name": "Reset Draft If Previously Submitted",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1220,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.conversations SET draft_id = 'draft_' || conversation_id || '_' || EXTRACT(EPOCH FROM NOW())::bigint::text, session_state = 'NEW', draft_status = 'DRAFT', current_question_key = NULL, collected_fields_json = '{}', missing_fields_json = '[]', grievance_id = NULL, citizen_name = NULL, citizen_email = NULL, domain_code = 'general_grievance', updated_at = NOW() WHERE conversation_id = $1::text AND (session_state IN ('SUBMITTED','AWAITING_CONFIRMATION','CANCELLED') OR draft_status IN ('SUBMITTED','CANCELLED') OR grievance_id IS NOT NULL) RETURNING conversation_id, draft_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Normalize Updates, Callbacks & Media').item.json.session_id] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n02-start-check",
+      "name": "Check Saved Language Preference",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const ev = $('Normalize Updates, Callbacks & Media').item.json;\nconst pref = $('Lookup Citizen Language Preference').item.json || {};\nconst prov = String(pref.field_provenance_json || '');\nconst code = String(pref.preferred_language_code || '');\nconst hasPref = Boolean(code && (prov.includes('explicit_selection') || code !== 'en-IN'));\nreturn [{ json: { chat_id: ev.chat_id, has_pref: hasPref, lang_code: hasPref ? code : 'en-IN', reply_text: 'Welcome to CIPHER. Choose how you would like to submit your grievance:', reply_markup: { inline_keyboard: [[{ text: 'Explain My Grievance', callback_data: 'mode:freeform' }], [{ text: 'Guided Grievance Registration', callback_data: 'mode:guided' }]] } } }];"
+      }
+    },
+    {
+      "id": "n02-start-has-pref",
+      "name": "Has Saved Language Preference?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.has_pref ? ($json.lang_code.startsWith('en') ? 'english' : 'translate') : 'no_pref' }}",
+                    "rightValue": "no_pref",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "no_pref"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.has_pref ? ($json.lang_code.startsWith('en') ? 'english' : 'translate') : 'no_pref' }}",
+                    "rightValue": "translate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "translate"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n02-start-lang-kb",
+      "name": "Send First-Time Language Picker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Normalize Updates, Callbacks & Media').item.json.chat_id, text: 'Welcome to CIPHER! Please select your preferred language to begin:', reply_markup: { inline_keyboard: [[{text:'English',callback_data:'lang:en-IN'},{text:'हिन्दी — Hindi',callback_data:'lang:hi-IN'}],[{text:'मराठी — Marathi',callback_data:'lang:mr-IN'},{text:'বাংলা — Bengali',callback_data:'lang:bn-IN'}],[{text:'ગુજરાતી — Gujarati',callback_data:'lang:gu-IN'},{text:'தமிழ் — Tamil',callback_data:'lang:ta-IN'}],[{text:'తెలుగు — Telugu',callback_data:'lang:te-IN'},{text:'ಕನ್ನಡ — Kannada',callback_data:'lang:kn-IN'}],[{text:'മലയാളം — Malayalam',callback_data:'lang:ml-IN'},{text:'ਪੰਜਾਬੀ — Punjabi',callback_data:'lang:pa-IN'}]] } }) }}"
+      }
+    },
+    {
+      "id": "n02-start-trans",
+      "name": "Sarvam Translate Start Welcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: $json.reply_text, source_language_code: 'en-IN', target_language_code: $json.lang_code, model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n02-start-kb",
+      "name": "Send /start Two-Mode Inline Keyboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Check Saved Language Preference').item.json.chat_id, text: $json.translated_text || $('Check Saved Language Preference').item.json.reply_text, reply_markup: $('Check Saved Language Preference').item.json.reply_markup }) }}"
+      }
+    },
+    {
+      "id": "n02-help-prep",
+      "name": "Prepare Localized /help",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const ev = $('Normalize Updates, Callbacks & Media').item.json;\nconst pref = $('Lookup Citizen Language Preference').item.json || {};\nconst langCode = String(pref.preferred_language_code || 'en-IN');\nconst helpText = 'CIPHER Grievance Assistant Help:\\n\\n- Use /start to begin or choose Guided vs Explain My Grievance.\\n- Use /language anytime to change your preferred language.\\n- You can send text, voice notes, photos, or PDF documents.\\n- Your grievance is registered only after you review the summary and tap Confirm and Submit.';\nreturn [{ json: { chat_id: ev.chat_id, lang_code: langCode, reply_text: helpText } }];"
+      }
+    },
+    {
+      "id": "n02-help-need-trans",
+      "name": "Needs /help Translation?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1540,
+        340
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.lang_code.startsWith('en') ? 'english' : 'translate' }}",
+                    "rightValue": "translate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "translate"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "n02-help-trans",
+      "name": "Sarvam Translate /help",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1740,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/translate",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: $json.reply_text, source_language_code: 'en-IN', target_language_code: $json.lang_code, model: 'mayura:v1' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam Translation"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n02-help-send",
+      "name": "Send Localized /help",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Prepare Localized /help').item.json.chat_id, text: $json.translated_text || $('Prepare Localized /help').item.json.reply_text }) }}"
+      }
+    },
+    {
+      "id": "n02-cb-ack",
+      "name": "Acknowledge Telegram Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/answerCallbackQuery' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ callback_query_id: $('Normalize Updates, Callbacks & Media').item.json.callback_query_id }) }}"
+      }
+    },
+    {
+      "id": "n02-getfile",
+      "name": "Get Telegram File Path",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/getFile?file_id=' + $('Normalize Updates, Callbacks & Media').item.json.file_id }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "n02-dl",
+      "name": "Download Telegram Media Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.telegram.org/file/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + $json.result.file_path }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "n02-up",
+      "name": "Upload Original Media to cipher-evidence-originals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1740,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL + '/storage/v1/object/cipher-evidence-originals/telegram/' + $('Normalize Updates, Callbacks & Media').item.json.session_id + '/' + $('Normalize Updates, Callbacks & Media').item.json.update_id }}",
+        "options": {
+          "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SECRET_KEY }}"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Supabase Storage API"
+        }
+      }
+    },
+    {
+      "id": "n02-ev-ins",
+      "name": "Queue Online Evidence Job (W04)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1940,
+        560
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      },
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ensure_conv AS (  INSERT INTO public.conversations (conversation_id, channel, external_user_id, external_chat_id, preferred_language, preferred_language_code, email_verification_status, state, state_version, draft_status, voice_response_enabled, intake_mode, session_state, processing_mode, domain_code, created_at, updated_at)   VALUES ($2::text, 'telegram', $3::text, $4::text, COALESCE(NULLIF($7::text,''), 'English'), COALESCE(NULLIF($8::text,''), 'en-IN'), 'unverified', 'active', 1, 'DRAFT', false, 'FREEFORM', 'PROCESSING_ARTIFACTS', 'online', 'general_grievance', NOW(), NOW())   ON CONFLICT (conversation_id) DO NOTHING), ensure_ev AS (  INSERT INTO public.evidence_records (evidence_id, conversation_id, original_filename, detected_mime_type, file_size, sha256_hash, storage_object_key, telegram_file_id, malware_scan_status, processing_status, evidence_type, access_scope, uploaded_at)   VALUES ('ev_tg_' || $1::text, $2::text, 'tg_' || $1::text, COALESCE(NULLIF($9::text,''), 'application/octet-stream'), 0, 'pending_hash', $5::text, NULLIF($6::text,''), 'SKIPPED', 'QUEUED', COALESCE(NULLIF($10::text,''), 'media'), 'private', NOW())   ON CONFLICT (evidence_id) DO NOTHING) INSERT INTO public.evidence_extractions (extraction_id, evidence_id, source_sha256, pipeline_version, idempotency_key, extraction_type, processing_status, processing_mode, artifact_status, created_at, updated_at) VALUES ('ext_tg_' || $1::text, 'ev_tg_' || $1::text, 'pending_hash', 'v1', 'tg_ev:' || $1::text, COALESCE(NULLIF($10::text,''), 'media'), 'PENDING', 'online', 'PENDING', NOW(), NOW()) ON CONFLICT (idempotency_key) DO NOTHING;",
+        "options": {
+          "queryReplacement": "={{ [String($('Normalize Updates, Callbacks & Media').item.json.update_id), $('Normalize Updates, Callbacks & Media').item.json.session_id, $('Normalize Updates, Callbacks & Media').item.json.user_id, $('Normalize Updates, Callbacks & Media').item.json.chat_id, 'telegram/' + $('Normalize Updates, Callbacks & Media').item.json.session_id + '/' + $('Normalize Updates, Callbacks & Media').item.json.update_id, $('Normalize Updates, Callbacks & Media').item.json.file_id || '', ($('Lookup Citizen Language Preference').first().json || {}).preferred_language || 'English', ($('Lookup Citizen Language Preference').first().json || {}).preferred_language_code || 'en-IN', $('Normalize Updates, Callbacks & Media').item.json.mime_type || 'application/octet-stream', $('Normalize Updates, Callbacks & Media').item.json.media_type || 'media'] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n02-env",
+      "name": "Build Workflow 00 Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const allEvs = $('Normalize Updates, Callbacks & Media').all().map(i => i.json).filter(e => e && e.event_kind !== 'ignored');\nif (!allEvs.length) return [];\nconst ev = allEvs[0];\nconst pref = ($('Lookup Citizen Language Preference').first().json) || {};\nconst langCode = String(pref.preferred_language_code || 'en-IN');\nconst langName = String(pref.preferred_language || 'English');\nconst artifacts = allEvs.filter(e => e.file_id).map(e => 'ev_tg_' + e.update_id);\nconst hasAudio = allEvs.some(e => e.media_type === 'audio');\nconst msgText = allEvs.map(e => e.message_text).filter(Boolean).join('\\n') || (hasAudio ? '[Voice message uploaded]' : (artifacts.length ? '[Supporting documents uploaded]' : ''));\nreturn [{ json: {\n  session_id: ev.session_id,\n  channel: 'telegram',\n  message_id: ev.message_id,\n  citizen_id: ev.user_id,\n  message_text: msgText,\n  source_language: langCode,\n  preferred_language: langName,\n  processing_mode: 'online',\n  intake_mode: ev.explicit_intake_mode || pref.intake_mode || 'FREEFORM',\n  artifact_ids: artifacts,\n  action: ev.req_action || 'MESSAGE',\n  provider_reply_context: { chat_id: ev.chat_id, update_id: ev.update_id },\n  idempotency_key: ev.idempotency_key\n} }];"
+      }
+    },
+    {
+      "id": "n02-core",
+      "name": "Run 00 Core Grievance Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        2340,
+        460
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        }
+      }
+    },
+    {
+      "id": "n02-reply",
+      "name": "Send Localized Telegram Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2540,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ chat_id: $('Normalize Updates, Callbacks & Media').first().json.chat_id, text: $json.reply_text || 'Your message has been received.' }, $json.reply_markup ? { reply_markup: $json.reply_markup } : {})) }}"
+      }
+    },
+    {
+      "id": "n02-cc-schema-turn",
+      "name": "Canonical Cybercrime Schema Turn (Telegram)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1160,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8012/api/v1/intake/cybercrime/channel-turn",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: \"telegram\", external_user_id: String($json.user_id || \"\"), external_thread_id: String($json.chat_id || \"\"), message_id: String($json.update_id || \"\"), message_text: String($json.message_text || \"\"), preferred_language: $json.selected_lang_name || null, processing_mode: \"online\", is_email_reply: false }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "notes": "Shared canonical Cybercrime 14-subcategory schema & dynamic batch completion endpoint (idempotent via tg:update_id). Activate after verifying n8n + Telegram bot token."
+    }
+  ],
+  "connections": {
+    "Schedule Poll (Every 15s)": {
+      "main": [
+        [
+          {
+            "node": "Get Persisted Telegram Offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Persisted Telegram Offset": {
+      "main": [
+        [
+          {
+            "node": "Telegram getUpdates (@CIPHER_Intake_Bot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram getUpdates (@CIPHER_Intake_Bot)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Updates, Callbacks & Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Updates, Callbacks & Media": {
+      "main": [
+        [
+          {
+            "node": "Persist Immutable Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Immutable Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Lookup Citizen Language Preference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Citizen Language Preference": {
+      "main": [
+        [
+          {
+            "node": "Route Telegram Event Kind",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Telegram Event Kind": {
+      "main": [
+        [
+          {
+            "node": "Send Language Picker Keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Language Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Unsupported Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reset Draft If Previously Submitted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Localized /help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Telegram Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Telegram File Path",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Workflow 00 Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Language Callback": {
+      "main": [
+        [
+          {
+            "node": "Persist Citizen Language Preference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Citizen Language Preference": {
+      "main": [
+        [
+          {
+            "node": "Prepare Post-Language-Select Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Post-Language-Select Reply": {
+      "main": [
+        [
+          {
+            "node": "Needs Language Reply Translation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Language Reply Translation?": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translate Language Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Language Selection Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translate Language Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Language Selection Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Unsupported Callback": {
+      "main": [
+        [
+          {
+            "node": "Send Unsupported Language Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset Draft If Previously Submitted": {
+      "main": [
+        [
+          {
+            "node": "Check Saved Language Preference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Saved Language Preference": {
+      "main": [
+        [
+          {
+            "node": "Has Saved Language Preference?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Saved Language Preference?": {
+      "main": [
+        [
+          {
+            "node": "Send First-Time Language Picker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sarvam Translate Start Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send /start Two-Mode Inline Keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translate Start Welcome": {
+      "main": [
+        [
+          {
+            "node": "Send /start Two-Mode Inline Keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Localized /help": {
+      "main": [
+        [
+          {
+            "node": "Needs /help Translation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs /help Translation?": {
+      "main": [
+        [
+          {
+            "node": "Sarvam Translate /help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Localized /help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sarvam Translate /help": {
+      "main": [
+        [
+          {
+            "node": "Send Localized /help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Telegram Callback": {
+      "main": [
+        [
+          {
+            "node": "Build Workflow 00 Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Telegram File Path": {
+      "main": [
+        [
+          {
+            "node": "Download Telegram Media Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Telegram Media Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload Original Media to cipher-evidence-originals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Original Media to cipher-evidence-originals": {
+      "main": [
+        [
+          {
+            "node": "Queue Online Evidence Job (W04)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Online Evidence Job (W04)": {
+      "main": [
+        [
+          {
+            "node": "Build Workflow 00 Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Workflow 00 Envelope": {
+      "main": [
+        [
+          {
+            "node": "Run 00 Core Grievance Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run 00 Core Grievance Processor": {
+      "main": [
+        [
+          {
+            "node": "Send Localized Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

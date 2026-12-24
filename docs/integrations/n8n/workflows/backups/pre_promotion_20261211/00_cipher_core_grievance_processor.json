@@ -1,0 +1,113 @@
+{
+  "id": "aqNyJOxIWRKWgdrs",
+  "name": "00 - CIPHER Core Grievance Processor",
+  "active": true,
+  "versionId": "dad152ce-0c2c-432e-b16c-9fa227430fc7",
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "n00-trig",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        208,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inp = $input.first().json || {};\nconst rawText = String(inp.text || '').slice(0, 4000);\nconst sensRe = /\\b(upi\\s*pin|atm\\s*pin|mpin|otp|cvv|cvc|password|passcode)\\b/i;\nconst sensDetected = sensRe.test(rawText);\nconst safeText = sensDetected ? rawText.replace(sensRe, '[REDACTED_CREDENTIAL_TERM]') : rawText;\nconst lang = String(inp.language_code || inp.preferred_language || 'en-IN');\nreturn [{ json: { ...inp, safe_text: safeText, sensitive_credential_detected: sensDetected, language_code: lang, requires_urdu_bridge: lang === 'ur-IN' || lang.toLowerCase() === 'urdu' } }];"
+      },
+      "id": "n00-guard",
+      "name": "Sensitive Credential Redaction & Language Prep",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sarvam.ai/v2/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'sarvam-105b-conversations', temperature: 0.1, max_tokens: 1500, messages: [{ role: 'system', content: 'You are CIPHER Citizen Intake Assistant. Extract only supported facts. Distinguish payment_platform from sensitive credentials; never request or repeat PINs, OTPs, CVVs, or passwords. Respond in ' + $json.language_code + ' as strict JSON.' }, { role: 'user', content: $json.safe_text }] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "n00-sarvam",
+      "name": "Call Sarvam AI (/v2/chat/completions)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "CIPHER Sarvam API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('Sensitive Credential Redaction & Language Prep').item.json;\nconst raw = $input.first().json;\nreturn [{ json: { provisional: true, requires_confirmation: true, sensitive_credential_detected: prev.sensitive_credential_detected, requires_urdu_bridge: prev.requires_urdu_bridge, taxonomy_version: 'CIPHER-V1-UNCONFIGURED', extracted: raw } }];"
+      },
+      "id": "n00-val",
+      "name": "Validate Provisional Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        304
+      ]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sensitive Credential Redaction & Language Prep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sensitive Credential Redaction & Language Prep": {
+      "main": [
+        [
+          {
+            "node": "Call Sarvam AI (/v2/chat/completions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Sarvam AI (/v2/chat/completions)": {
+      "main": [
+        [
+          {
+            "node": "Validate Provisional Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,396 @@
+{
+  "id": "c4f13sbrRlon2X95",
+  "name": "01 - CIPHER Application API",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "iaE1y8Rfa2KsGQxx",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/v1/cipher",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n01-wh",
+      "name": "Portal API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        208,
+        304
+      ],
+      "webhookId": "ac8bd182-b4ba-406c-8f26-3fcf4799fd7a"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst headers = item.headers || {};\nconst body = item.body || item;\nconst action = String(body.action || 'modes.status');\nconst auth = String(headers.authorization || headers.Authorization || '');\nconst token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';\nreturn [{ json: { action, token, payload: body.payload || body } }];"
+      },
+      "id": "n01-parse",
+      "name": "Validate Request & Reject Spoofed Headers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "modes.status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "message.offline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "message.online",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "grievance.register",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n01-route",
+      "name": "Route Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        640,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:11434/api/tags",
+        "options": {
+          "timeout": 3000
+        }
+      },
+      "id": "n01-ollama-tags",
+      "name": "Check Local Ollama (qwen3:8b)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const models = ($input.first().json.models || []).map(m => m.name || '');\nconst hasQwen = models.some(m => m.startsWith('qwen3:8b'));\nreturn [{ json: { online: { available: true, provider: 'sarvam', reason: null }, offline: { available: hasQwen, provider: 'ollama-qwen3:8b', reason: hasQwen ? null : 'qwen3:8b not installed' } } }];"
+      },
+      "id": "n01-modes-res",
+      "name": "Build Modes Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen3:8b', stream: false, options: { temperature: 0.1 }, messages: [{ role: 'system', content: 'Extract provisional grievance fields as JSON. Never invent facts or register grievances.' }, { role: 'user', content: String($json.payload.message_text || '') }] }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "n01-ollama-chat",
+      "name": "Run Offline Ollama Qwen3 8B",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "aqNyJOxIWRKWgdrs"
+        },
+        "options": {}
+      },
+      "id": "n01-core",
+      "name": "Run Online Core Processor (00)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.cipher_register_grievance_atomic($1, $2, $3, $4, $5) AS result;",
+        "options": {
+          "queryReplacement": "={{ [$json.payload.draft_id, Number($json.payload.expected_version || 1), String($json.payload.snapshot_digest || ''), String($json.payload.actor_ref || 'portal-citizen'), $json.payload.challenge_id || null] }}"
+        }
+      },
+      "id": "n01-reg-pg",
+      "name": "Atomic Grievance Registration (RPC)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        544
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT current_database() AS db, NOW() AS server_time;",
+        "options": {}
+      },
+      "id": "n01-db-ping",
+      "name": "Supabase Health Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        688
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "CIPHER Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "n01-resp",
+      "name": "Respond to Web Portal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        368
+      ]
+    }
+  ],
+  "connections": {
+    "Portal API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Request & Reject Spoofed Headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request & Reject Spoofed Headers": {
+      "main": [
+        [
+          {
+            "node": "Route Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Action": {
+      "main": [
+        [
+          {
+            "node": "Check Local Ollama (qwen3:8b)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Offline Ollama Qwen3 8B",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Online Core Processor (00)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Atomic Grievance Registration (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Supabase Health Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Local Ollama (qwen3:8b)": {
+      "main": [
+        [
+          {
+            "node": "Build Modes Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Modes Status": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Offline Ollama Qwen3 8B": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Online Core Processor (00)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atomic Grievance Registration (RPC)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Health Query": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web Portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
