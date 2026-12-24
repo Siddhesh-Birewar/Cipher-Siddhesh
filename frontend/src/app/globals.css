@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --cipher-paper: #ffffff;
+  --cipher-soft: #fafafa;
+  --cipher-tinted: #f5f5f7;
+  --cipher-border: #e8e8ec;
+  --cipher-border-strong: #c9cce0;
+  --cipher-text: #141414;
+  --cipher-text-secondary: #4a4d57;
+  --cipher-text-muted: #6b6e78;
+
+  --cipher-saffron: #f97316;
+  --cipher-saffron-soft: #fb923c;
+  --cipher-periwinkle: #8b9cf5;
+  --cipher-periwinkle-soft: #a5b4fc;
+  --cipher-periwinkle-pale: #dde3ff;
+  --cipher-indigo: #4f46e5;
+  --cipher-navy: #1b1a33;
+  --cipher-leaf: #8cc152;
+}
+
+body {
+  font-family: var(--font-sans), var(--font-devanagari), var(--font-tamil),
+    var(--font-telugu), var(--font-bengali), var(--font-gujarati),
+    var(--font-kannada), var(--font-malayalam), var(--font-gurmukhi),
+    var(--font-urdu), system-ui, sans-serif;
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 55%, #f5f5f7 100%);
+  color: var(--cipher-text);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-devanagari), var(--font-tamil),
+    var(--font-telugu), var(--font-bengali), var(--font-gujarati),
+    var(--font-kannada), var(--font-malayalam), var(--font-gurmukhi),
+    var(--font-urdu), system-ui, sans-serif;
+}
+
+.font-mono-diag {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Soft saffron & periwinkle ambient glows (never large flat colour blocks) */
+.cipher-ambient-bg {
+  background-image:
+    radial-gradient(620px 340px at 50% -40px, rgba(249, 115, 22, 0.11), transparent 72%),
+    radial-gradient(520px 420px at 8% 28%, rgba(139, 156, 245, 0.14), transparent 70%),
+    radial-gradient(520px 420px at 92% 35%, rgba(165, 180, 252, 0.14), transparent 70%);
+}
+
+/* Subtle pale-blue wash behind the main intake card */
+.cipher-intake-wash {
+  background: radial-gradient(
+    90% 80% at 50% 0%,
+    rgba(221, 227, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.92) 70%
+  );
+}
+
+/* Navy gradient for primary CTA buttons */
+.cipher-btn-primary {
+  background: linear-gradient(135deg, #1b1a33 0%, #2b2952 60%, #4f46e5 130%);
+  color: #ffffff;
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.cipher-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgba(27, 26, 51, 0.35);
+}
+.cipher-btn-primary:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+/* Subtle Indian jaali geometric pattern */
+.cipher-jaali-bg {
+  background-image: radial-gradient(rgba(79, 70, 229, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
