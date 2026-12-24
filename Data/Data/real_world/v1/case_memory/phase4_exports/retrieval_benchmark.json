@@ -1,0 +1,126 @@
+{
+  "bge-m3": {
+    "model_version": "2026-12-18T19:04:29.2331454+05:30",
+    "dimension": 1024,
+    "queries": 50,
+    "recall_at_5": 0.84,
+    "precision_at_5": 0.52,
+    "mrr": 0.6477,
+    "cross_domain_error_rate": 0.128,
+    "child_safety_status": "NO_CORPUS_AVAILABLE",
+    "by_language": {
+      "en-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.9
+      },
+      "hi-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.74
+      },
+      "mr-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.84
+      },
+      "gu-IN": {
+        "queries": 5,
+        "recall_at_5": 0.6,
+        "mrr": 0.45
+      },
+      "ml-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.7067
+      },
+      "ta-IN": {
+        "queries": 5,
+        "recall_at_5": 0.6,
+        "mrr": 0.4667
+      },
+      "te-IN": {
+        "queries": 5,
+        "recall_at_5": 0.6,
+        "mrr": 0.6
+      },
+      "bn-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.5667
+      },
+      "pa-IN": {
+        "queries": 5,
+        "recall_at_5": 0.8,
+        "mrr": 0.7
+      },
+      "kn-IN": {
+        "queries": 5,
+        "recall_at_5": 0.8,
+        "mrr": 0.5067
+      }
+    }
+  },
+  "nomic-embed-text:v1.5": {
+    "model_version": "2026-12-16T12:36:32.4722486+05:30",
+    "dimension": 768,
+    "queries": 50,
+    "recall_at_5": 0.38,
+    "precision_at_5": 0.28,
+    "mrr": 0.3097,
+    "cross_domain_error_rate": 0.472,
+    "child_safety_status": "NO_CORPUS_AVAILABLE",
+    "by_language": {
+      "en-IN": {
+        "queries": 5,
+        "recall_at_5": 1.0,
+        "mrr": 0.9
+      },
+      "hi-IN": {
+        "queries": 5,
+        "recall_at_5": 0.2,
+        "mrr": 0.2
+      },
+      "mr-IN": {
+        "queries": 5,
+        "recall_at_5": 0.4,
+        "mrr": 0.4
+      },
+      "gu-IN": {
+        "queries": 5,
+        "recall_at_5": 0.2,
+        "mrr": 0.2
+      },
+      "ml-IN": {
+        "queries": 5,
+        "recall_at_5": 0.4,
+        "mrr": 0.24
+      },
+      "ta-IN": {
+        "queries": 5,
+        "recall_at_5": 0.6,
+        "mrr": 0.3167
+      },
+      "te-IN": {
+        "queries": 5,
+        "recall_at_5": 0.4,
+        "mrr": 0.24
+      },
+      "bn-IN": {
+        "queries": 5,
+        "recall_at_5": 0.2,
+        "mrr": 0.2
+      },
+      "pa-IN": {
+        "queries": 5,
+        "recall_at_5": 0.2,
+        "mrr": 0.2
+      },
+      "kn-IN": {
+        "queries": 5,
+        "recall_at_5": 0.2,
+        "mrr": 0.2
+      }
+    }
+  }
+}

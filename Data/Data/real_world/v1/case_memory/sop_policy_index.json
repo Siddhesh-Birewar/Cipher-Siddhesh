@@ -1,0 +1,98 @@
+[
+  {
+    "doc_id": "SOP_001",
+    "domain": "child_protection",
+    "filename": "SOP-for-enforcement-of-the-child-and-adolescent-labour-prohibition-and-regulation-act-1986.pdf",
+    "relative_path": "docs/sops/child_protection/SOP-for-enforcement-of-the-child-and-adolescent-labour-prohibition-and-regulation-act-1986.pdf",
+    "file_size_kb": 2326.52,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_002",
+    "domain": "child_protection",
+    "filename": "sop_ch_vatsalya.pdf",
+    "relative_path": "docs/sops/child_protection/sop_ch_vatsalya.pdf",
+    "file_size_kb": 1523.68,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_003",
+    "domain": "child_protection",
+    "filename": "sop_missing_child.pdf",
+    "relative_path": "docs/sops/child_protection/sop_missing_child.pdf",
+    "file_size_kb": 5709.08,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_004",
+    "domain": "cybercrime",
+    "filename": "CFCFRMS_SOP.pdf",
+    "relative_path": "docs/sops/cybercrime/CFCFRMS_SOP.pdf",
+    "file_size_kb": 2351.42,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_005",
+    "domain": "cybercrime",
+    "filename": "Commercial_Banks_Responsible_Business_Conduct-third_ammendment.pdf",
+    "relative_path": "docs/sops/cybercrime/Commercial_Banks_Responsible_Business_Conduct-third_ammendment.pdf",
+    "file_size_kb": 354.18,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_006",
+    "domain": "cybercrime",
+    "filename": "RBI_limited_liability_policy.pdf",
+    "relative_path": "docs/sops/cybercrime/RBI_limited_liability_policy.pdf",
+    "file_size_kb": 97.68,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_007",
+    "domain": "property_crime",
+    "filename": "Sanchar Saathi CEIR Mobile User Manual.pdf",
+    "relative_path": "docs/sops/property_crime/Sanchar Saathi CEIR Mobile User Manual.pdf",
+    "file_size_kb": 2197.52,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_008",
+    "domain": "property_crime",
+    "filename": "SOP of Audio Video Recording of Scene of Crime_pdf.pdf",
+    "relative_path": "docs/sops/property_crime/SOP of Audio Video Recording of Scene of Crime_pdf.pdf",
+    "file_size_kb": 7189.71,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_009",
+    "domain": "senior_citizens",
+    "filename": "FAQ_Elderline.pdf",
+    "relative_path": "docs/sops/senior_citizens/FAQ_Elderline.pdf",
+    "file_size_kb": 301.33,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_010",
+    "domain": "senior_citizens",
+    "filename": "StandingOrderYear19Jul2019.pdf",
+    "relative_path": "docs/sops/senior_citizens/StandingOrderYear19Jul2019.pdf",
+    "file_size_kb": 5031.24,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_011",
+    "domain": "senior_citizens",
+    "filename": "THE-MAINTENANCE-AND-WELFARE-OF-PARENTS-AND-SENIOR-CITIZENS-ACT-2007.pdf",
+    "relative_path": "docs/sops/senior_citizens/THE-MAINTENANCE-AND-WELFARE-OF-PARENTS-AND-SENIOR-CITIZENS-ACT-2007.pdf",
+    "file_size_kb": 186.87,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  },
+  {
+    "doc_id": "SOP_012",
+    "domain": "women_safety",
+    "filename": "MeitY NCII 24-Hour Takedown SOP.pdf",
+    "relative_path": "docs/sops/women_safety/MeitY NCII 24-Hour Takedown SOP.pdf",
+    "file_size_kb": 302.06,
+    "intended_use": "RAG_POLICY_AND_OPA_GROUNDING"
+  }
+]

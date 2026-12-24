@@ -1,0 +1,15 @@
+{
+  "sensitivity_flag_counts": {
+    "HARASSMENT_SENSITIVE": 4687,
+    "STANDARD_PII": 71282,
+    "HUMAN_REVIEW_REQUIRED": 13605,
+    "HIGH_SENSITIVITY": 394,
+    "WOMEN_SAFETY_CONFIDENTIAL": 8897
+  },
+  "redaction_counts": {
+    "auth_secret": 12269,
+    "government_id": 1,
+    "account_or_card": 1
+  },
+  "restricted_women_safety_docs": 8844
+}

@@ -1,0 +1,16 @@
+{
+  "split_combinations": {
+    "cipher_phase01_cybercrime|train|train": 60279,
+    "cipher_phase01_cybercrime|train|test": 19464,
+    "cipher_phase01_cybercrime|val|train": 7424,
+    "cipher_phase01_cybercrime|val|test": 2407,
+    "indian_cyber_scam_hinglish|aux_only|": 743,
+    "safecity_multilabel|aux_only|train": 6563,
+    "safecity_multilabel|aux_only|dev": 861,
+    "safecity_multilabel|aux_only|test": 1473
+  },
+  "production_cybercrime_indexed": 21620,
+  "production_online_fraud_indexed": 38586,
+  "validation_holdout_isolated": 7424,
+  "upstream_test_holdout_isolated": 21869
+}

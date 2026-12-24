@@ -1,0 +1,38 @@
+{
+  "source_file": "D:\\CIPHER - Agentic AI\\Data\\Data\\real_world\\v1\\case_memory\\case_memory_corpus.parquet",
+  "source_sha256": "f28e3f682f7b34709c5cfecb7835ec7d19a2aafc99f040c404ef978bf6feb4d0",
+  "ingestion_version": "4.1.0",
+  "total_source_rows": 99214,
+  "unique_canonical_documents": 99086,
+  "source_dataset_counts": {
+    "cipher_phase01_cybercrime": 89574,
+    "indian_cyber_scam_hinglish": 743,
+    "safecity_multilabel": 8897
+  },
+  "cipher_domain_counts": {
+    "CYBERCRIME": 32863,
+    "ONLINE_FRAUD": 57344,
+    "HINGLISH_BENIGN_NEGATIVE": 110,
+    "WOMEN_SAFETY": 8897
+  },
+  "collection_row_counts": {
+    "cipher_cybercrime_memory": 21621,
+    "cipher_online_fraud_memory": 38658,
+    "cipher_case_memory_holdout": 21871,
+    "cipher_case_memory_validation": 7424,
+    "cipher_hinglish_benign_negative_eval": 110,
+    "cipher_hinglish_scam_positive_aux": 633,
+    "cipher_women_safety_restricted_memory": 8897
+  },
+  "collection_unique_document_counts": {
+    "cipher_cybercrime_memory": 21620,
+    "cipher_online_fraud_memory": 38586,
+    "cipher_case_memory_holdout": 21869,
+    "cipher_case_memory_validation": 7424,
+    "cipher_hinglish_benign_negative_eval": 110,
+    "cipher_hinglish_scam_positive_aux": 633,
+    "cipher_women_safety_restricted_memory": 8844
+  },
+  "child_safety_count": 0,
+  "generated_at": "2026-12-18T13:20:43.577633+00:00"
+}

@@ -1,0 +1,11 @@
+{
+  "run_id": "cmrun-c395642a4ea1",
+  "embedding_model": "bge-m3",
+  "embedding_version": "2026-12-18T19:04:29.2331454+05:30",
+  "embedding_dimension": 1024,
+  "elapsed_seconds": 6714.74,
+  "succeeded": 64641,
+  "skipped_existing": 5152,
+  "failed": 0,
+  "retried": 0
+}

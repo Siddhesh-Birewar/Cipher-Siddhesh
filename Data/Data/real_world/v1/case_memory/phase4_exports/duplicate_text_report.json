@@ -1,0 +1,1045 @@
+{
+  "duplicate_groups": 122,
+  "duplicate_rows_total": 276,
+  "extra_duplicate_rows": 154,
+  "groups_sample": [
+    {
+      "text_hash": "b4c44aeeeef4ebc3f91da6be75a001f1713d8893bd21a543d8baa51e4dd8cb08",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_000083",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_019180",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "e6c4b44b3ee4e7cce4268dccb8766a640a20c6abc39ba5e2a62fa864a4623aae",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_000353",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_051952",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "08b36085fe0d4368e6bf447197677c51b003bed53d83ed8518f7f3785967d076",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_000874",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_024755",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_037864",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_058314",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "7a8972f172a76362e377072e5c4c795b0ca52dcf8400a7886577363205916de6",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_002315",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_053928",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_104549",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "a1039cb564a3590a87fe0422810041984b8b0eff6329ad00e89cfbca6692106a",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_002656",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_073584",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "640094ca627c07cc97fa56c6053719b107ef3dfb5d16a3df0856ea05be60647b",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_003048",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_013485",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_017234",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "db930b4a21e1a31ba70af81b3bf85fe4480b13676b90a39b8d07a739b696163d",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_003254",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_116281",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "8a216315d5458cd97b1efaa20f6c2b3e8a75000f155bbe289c084d8c4de47112",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_003398",
+          "collection_name": "cipher_cybercrime_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_080358",
+          "collection_name": "cipher_cybercrime_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "5cb8185a5c8f032113b83731f9c744b4acc6da87e63be97476a5a9341d0f852b",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_004644",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_010625",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_013859",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "3692863a920c78de72ac2949303d4e497328fe42bec7b6fc23932981704d1a20",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_005218",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_023188",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_091245",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_124010",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "faaee32a1f14a8b3e412dead61c778ed630f34527482bce0a616a1d60487f7a2",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_005973",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_118854",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "abdb83fdc3b6cc2dcba270f2d55ba90b947914e76e50972159ff4e62f2ef441a",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_006406",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_019155",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "21395c4e59e4312bb883baeb21852178f61468bf7d931eceaecc2e78e7d46f17",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_006429",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_036566",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "880abf1d72d40ffc03a2a20cbc4ec7fa9218001d5b14ed2378edba420b76534b",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_006577",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_020307",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_038733",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "08c958f0e2e81a16f4a71a60bb37e10bfbb8619c56b7d12a0fc42347d79d33f2",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_007414",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_016749",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "d2025a3b5da3626bf606ad40e424db6016ba61a838798cb56eac62b97a3cbfcc",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_007859",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_048861",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "39c93d2f7fb8aceb0f5311ef865f3886b7a923144aec370b03a71e21e8dbeaac",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_008604",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_114030",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "a4866dd41dec0bbd8a96a6c03b13fad79c496b6917ded98945fbe8f3a00b2d09",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_008850",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_011274",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_035858",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "0bb5936245bc0fd79a6dbb5ad8485776f211dc59a8595ece8eaf04aaf468bba2",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_008869",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_081648",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_110873",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "0601291d15633ea8f2dac0e8e71f5f2bd6bc258815e50336738f63ced7085389",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_009581",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_017327",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_034517",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "7719db49a016b0f39261a58fa798a2eccacc0478dbdfb5af1408fd7dc51ef4b3",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_009734",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_051933",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_060624",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_114962",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "817d17a93b53e4a44759f9ad0c1e5a30139fb7260894b1a1c26a70311c7c70a1",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_010161",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_035865",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_100503",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "c3569a77d20e95a689b596f68fa73c2b3d388f9493d9a72c17ad34c134eb198a",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_010267",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_019296",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_102196",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "25a4a901dd400b7d057b0a394e24708996346d269ca9e22727857902bb7a152a",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_010297",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_080192",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "b126fda4ed10cd291162c0dbe349abfde8fbe1281d5f53fa79db7d2362ac0936",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_010435",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_026108",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "b49e38ff125f6ea49a92f56b60f3c162a78a1555d1c623c1e99bd15aaaa54705",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_010793",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_019631",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_026586",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_057974",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "936093deb957d07e1ee3469c046ca26b1cc4e720c120e3640e66958c029f2075",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_010832",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_014631",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_025861",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_040749",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "e17890adb76dfa35f281f313952f631d2d1d92dbabd4648a197265c248d4a737",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_011103",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_017624",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "b4f5c826d3cfc789f565600277ec43f02a1eb1522a9302834e91c753c807274e",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_012785",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_038543",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "3da7a56dd9472a0eef18b7f1f962c15e4f1a66a8a2eae81541c2e8fd1e629df7",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_012905",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_043618",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "b0f4b07606c5bf47b8a99d6982c37e096bb737b83ce8ab7b4382f3e07fbd4ba8",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_016205",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_017496",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "b8d83a2d5e44f3c5ce1fefcbebd07af8bf207da207d37065ede4d762a4a54f43",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_016697",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_081883",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "7e05557c939dabad9deb9d96f0fd6270d9a6b72079107979d58a68cbccfdeef9",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_018341",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_022584",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_067180",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "6ec103a71e4efe1a8dec75bfe62b09605ae38a2aaf3bfe62506cfb9c01ad75b5",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_018525",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_097517",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "fc878711652e4acdfa62d13a329306377a3e587c299a045f57f956d1972a2b4d",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_018606",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_032758",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "8d2db48246d8f9f22aaec6a057c17cd785cc8199aad545877e07556c0f73c81f",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_019266",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_025490",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "d41148caac6416f3561a350af5a948ebea8785148eac47b8c0d2dfe781579ce5",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_020035",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_050251",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "68231c9f0b15842a5abd7d2856d214709d94daf8b8857e6eb2722fc7b178957e",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_020254",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_115452",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "6ee69ee354c69b29449339b6271fbcff1ec76b9ff65b5f978138ef4d5ca3ccc6",
+      "count": 3,
+      "items": [
+        {
+          "record_id": "CR_021882",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_052683",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_076361",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "35e8aca06e887633f82ce7ee9cc9048f73853846fd3fb0ddfe66562781ab4b05",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_023091",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_114129",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "4ca877e03dfbb9ab3dcfd02bd087edddd013520aaae4824d042f47b2d2a31592",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_023280",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_086517",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "33be87fa24e98e1bab332b296b23d5f4f22fce72665bed7aa7d91c177ac29fcc",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_023692",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_028058",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "100f146ccf05df5c9c0ecdea4c4aeb4ef85f6a99f1e06a18feec1afd5152552e",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_025345",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_101991",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "839c87526954eaca7d9641a94a9fa33ab3bd8ddfd4740b26859135fc978595af",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_025478",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_073625",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "e95408f003c3f2c81f957fa4ff995ad36520ef4c495b715e922b148454ece476",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_025938",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_062702",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "66d7d383ac36405f7df35b87a1055ddbec71bf23c6fcfe70163c26011f16d99b",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_026077",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_078445",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "8142ce4dead029635b833eeef0771204475a011516eb7e3bdd006bb09ea268e1",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_026665",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_037094",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "a63d16474294529f5785bdd8903f8732d9da416fd156fbbdab6b0979b88d9006",
+      "count": 4,
+      "items": [
+        {
+          "record_id": "CR_028670",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_044169",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_077334",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_103716",
+          "collection_name": "cipher_case_memory_holdout",
+          "source_split": "train",
+          "original_split": "test"
+        }
+      ]
+    },
+    {
+      "text_hash": "8d79fa0d4a389b6ed1bb3d7c5949778eb40000c02eac459585208ca7d953ae18",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_028921",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_078804",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    },
+    {
+      "text_hash": "647c75fa0bc8f3de862f1dfc143aa8de9a703198bbe4c0f27cf227ec557b724a",
+      "count": 2,
+      "items": [
+        {
+          "record_id": "CR_029612",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        },
+        {
+          "record_id": "CR_076963",
+          "collection_name": "cipher_online_fraud_memory",
+          "source_split": "train",
+          "original_split": "train"
+        }
+      ]
+    }
+  ]
+}

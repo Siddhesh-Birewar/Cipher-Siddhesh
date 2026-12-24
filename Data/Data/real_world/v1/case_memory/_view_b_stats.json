@@ -1,0 +1,15 @@
+{
+  "total_rows": 99214,
+  "by_source_dataset": {
+    "cipher_phase01_cybercrime": 89574,
+    "safecity_multilabel": 8897,
+    "indian_cyber_scam_hinglish": 743
+  },
+  "by_split": {
+    "train": 79743,
+    "val": 9831,
+    "aux_only": 9640
+  },
+  "test_overlap_count": 0,
+  "sop_pdf_count": 12
+}
