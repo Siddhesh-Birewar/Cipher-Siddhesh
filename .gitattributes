@@ -1,0 +1,3 @@
+# Preserve original line endings/bytes for policy reference integrity checks
+docs/reference_policies/india/source_documents/*.html text eol=lf
+docs/reference_policies/india/source_documents/*.pdf binary

@@ -1,0 +1,2 @@
+# Optional Case Memory preparation dependencies (not required for core API runtime)
+pyarrow>=18.0.0

@@ -1,0 +1,39 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Frontend / Node
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+
+# Local database, backups, models, logs & uploaded media
+*.db
+*.db.backup
+*.sqlite
+*.sqlite3
+*.bak
+*.log
+/storage/
+models/
+logs/
+
+# Local tooling caches & browser session artifacts
+.playwright-cli/
+graphify-out/
+
+# Separate third-party voice platform clone (never mix with CIPHER code)
+/integrations/
