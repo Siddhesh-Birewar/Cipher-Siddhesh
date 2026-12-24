@@ -1,0 +1,37 @@
+{
+  "session_id": "ui-cleanup",
+  "mode": "refactor",
+  "objective": "CIPHER — Officer Portal UI Cleanup & Premium Refinement (Less UI, More Clarity)",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["ui-cleanup", "visual-hierarchy", "preserve-functionality"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "non_goals": [
+    "Do not add new features or expand navigation",
+    "Do not modify citizen portal or landing page",
+    "Do not break cipherDataService or remove any of the 9 intelligence modules",
+    "Do not commit, push, merge, or modify GitHub branches"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/components/officer/"
+  ],
+  "verification": "impact"
+}

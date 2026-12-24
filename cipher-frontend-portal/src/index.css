@@ -1,0 +1,247 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-ivory: #F8F7F3;
+  --color-surface: #FFFFFF;
+  --color-navy: #17283E;
+  --color-navy-hover: #1F3552;
+  --color-slate-muted: #697586;
+  --color-brass: #B38B52;
+  --color-brass-soft: #F6F1E7;
+  --color-stone-warm: #EAE6DE;
+  --color-teal-deep: #287B69;
+  --color-teal-soft: #EDF6F4;
+  --color-amber-muted: #C58A25;
+  --color-amber-soft: #FBF5EA;
+  --color-red-signal: #B94B47;
+  --color-red-soft: #FCF3F2;
+  --color-border-warm: #E8E4DC;
+
+  --font-heading: 'Manrope', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-devanagari: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #F8F7F3;
+    color: #17283E;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F8F7F3;
+    color: #17283E;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-brand {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+  }
+
+  :lang(hi),
+  :lang(mr),
+  .devanagari-safe {
+    line-height: 1.72;
+    letter-spacing: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid #17283E;
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Unified architectural diamond lattice background (fallback CSS) */
+.jaali-subtle {
+  background-color: #f5f2e9;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M-4 -4L60 60M60 -4L-4 60' stroke='%23A88248' stroke-opacity='0.30' stroke-width='1.15' fill='none' shape-rendering='geometricPrecision'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 72% 62% at 46% 36%, #fffef8 0%, #f8f6ee 34%, #f2ede2 64%, #e8e1d2 100%);
+  background-size: 56px 56px, 100% 100%;
+}
+
+/* CIPHER — Unified Site-Wide Living Architectural Canvas */
+.cipher-arch-layer {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Layer 0 — Warm architectural tonal foundation (#FFFEF8 -> #F5F2E9 -> #EEE9DD -> #E6DFD0) */
+.cipher-arch-tone-welcome {
+  background: radial-gradient(
+    ellipse 72% 62% at 46% 36%,
+    #fffef8 0%,
+    #f8f6ee 34%,
+    #f2ede2 64%,
+    #e8e1d2 100%
+  );
+}
+
+.cipher-arch-tone-active {
+  background: radial-gradient(
+    ellipse 82% 76% at 50% 48%,
+    #fcfbf5 0%,
+    #f5f2e9 46%,
+    #eee9dd 78%,
+    #e6dfd0 100%
+  );
+}
+
+.cipher-arch-tone-supporting {
+  background: radial-gradient(
+    ellipse 84% 72% at 48% 34%,
+    #fcfbf5 0%,
+    #f5f2e9 48%,
+    #eee9dd 82%,
+    #e7e0d2 100%
+  );
+}
+
+/* Layer 1 — Spatial lattice mask: stronger at perimeter, softly integrated (never erased) at center */
+.cipher-arch-lattice-mask-welcome {
+  -webkit-mask-image: radial-gradient(
+    ellipse 54% 48% at 48% 42%,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.84) 52%,
+    rgba(0, 0, 0, 1) 86%
+  );
+  mask-image: radial-gradient(
+    ellipse 54% 48% at 48% 42%,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.84) 52%,
+    rgba(0, 0, 0, 1) 86%
+  );
+}
+
+.cipher-arch-lattice-mask-active {
+  -webkit-mask-image: radial-gradient(
+    ellipse 62% 60% at 50% 48%,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.78) 56%,
+    rgba(0, 0, 0, 1) 90%
+  );
+  mask-image: radial-gradient(
+    ellipse 62% 60% at 50% 48%,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.78) 56%,
+    rgba(0, 0, 0, 1) 90%
+  );
+}
+
+.cipher-arch-lattice-mask-supporting {
+  -webkit-mask-image: radial-gradient(
+    ellipse 66% 62% at 48% 40%,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.76) 58%,
+    rgba(0, 0, 0, 0.96) 92%
+  );
+  mask-image: radial-gradient(
+    ellipse 66% 62% at 48% 40%,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.76) 58%,
+    rgba(0, 0, 0, 0.96) 92%
+  );
+}
+
+/* Layer 2 — Warm stone peripheral enclosure (no black vignette, warm architectural depth) */
+.cipher-arch-depth-perimeter {
+  background:
+    radial-gradient(
+      ellipse 94% 86% at 48% 44%,
+      transparent 42%,
+      rgba(214, 204, 184, 0.24) 74%,
+      rgba(196, 182, 156, 0.42) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(198, 186, 164, 0.34) 0%,
+      rgba(216, 206, 188, 0.12) 6%,
+      transparent 16%,
+      transparent 90%,
+      rgba(204, 192, 170, 0.22) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 254, 248, 0.28) 0%,
+      transparent 18%,
+      transparent 78%,
+      rgba(202, 190, 168, 0.34) 100%
+    );
+}
+
+@keyframes cipherLatticeShimmer {
+  0% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  76% {
+    transform: translate3d(260%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+.cipher-lattice-shimmer {
+  animation-name: cipherLatticeShimmer;
+  animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes cipherStageReveal {
+  from {
+    opacity: 0.78;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cipher-stage-reveal {
+  animation: cipherStageReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cipherPulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.waveform-bar {
+  animation: cipherPulse 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cipher-lattice-shimmer {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

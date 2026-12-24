@@ -1,0 +1,135 @@
+/* CIPHER Citizen Portal — Scoped Semantic Design Tokens (Phase 3.2A) */
+/* Strictly scoped to .cipher-citizen so protected Landing styles never inherit or collide. */
+
+.cipher-citizen {
+  /* Level 0–2 Surface Palette (reconciled with landing #F8F7F3 / #EAE6DE / #17283E / #B38B52) */
+  --citizen-canvas: #f8f7f3;
+  --citizen-surface: #fdfcf9;
+  --citizen-surface-pure: #ffffff;
+  --citizen-surface-muted: #f0ede6;
+  --citizen-sidebar: #f7f5ef;
+  --citizen-stone: #eae6de;
+  --citizen-canvas-lighting: radial-gradient(
+    ellipse 82% 62% at 50% 16%,
+    rgba(255, 254, 249, 0.84) 0%,
+    rgba(248, 247, 243, 0.28) 58%,
+    rgba(238, 234, 224, 0.32) 100%
+  );
+
+  /* Ink & Institutional Navy */
+  --citizen-navy: #17283e;
+  --citizen-navy-hover: #1f3552;
+  --citizen-navy-deep: #101d2c;
+  --citizen-text-primary: #17283e;
+  --citizen-text-secondary: #536170;
+  --citizen-text-muted: #5c6778;
+  --citizen-text-inverse: #ffffff;
+
+  /* Brand Signature Brass (decorative accents vs. AA-accessible text) */
+  --citizen-brass: #b38b52;
+  --citizen-brass-text: #7d5d2e;
+  --citizen-brass-subtle: #f4ede1;
+  --citizen-brass-hairline: #d8bd91;
+
+  /* Borders & Focus */
+  --citizen-border: #e2ddd3;
+  --citizen-border-strong: #b5afa4;
+  --citizen-border-interactive: #8a857b;
+  --citizen-focus-ring: #17283e;
+  --citizen-disabled-bg: #eae6de;
+  --citizen-disabled-text: #5c6778;
+
+  /* Authoritative Semantic State Colors (AA contrast compliant) */
+  --citizen-success-text: #1e6354;
+  --citizen-success-bg: #edf6f4;
+  --citizen-success-border: rgba(40, 123, 105, 0.3);
+
+  --citizen-warning-text: #7d5212;
+  --citizen-warning-bg: #fbf5ea;
+  --citizen-warning-border: rgba(197, 138, 37, 0.38);
+
+  --citizen-error-text: #9e3633;
+  --citizen-error-bg: #fcf3f2;
+  --citizen-error-border: rgba(185, 75, 71, 0.36);
+
+  --citizen-info-text: #1f3552;
+  --citizen-info-bg: #eff3f7;
+  --citizen-info-border: rgba(23, 40, 62, 0.18);
+
+  --citizen-unavailable-text: #4b5868;
+  --citizen-unavailable-bg: #f3f0e9;
+  --citizen-unavailable-border: #d4cec3;
+
+  /* Typography Families (inherited from root src/index.css Google Fonts) */
+  --citizen-font-display: var(--font-heading, 'Manrope', 'Noto Sans Devanagari', system-ui, sans-serif);
+  --citizen-font-body: var(--font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif);
+  --citizen-font-mono: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace);
+
+  /* Typography Scale */
+  --citizen-type-display: clamp(2.15rem, 3.6vw, 3.5rem);
+  --citizen-type-page: clamp(1.75rem, 2.5vw, 2.5rem);
+  --citizen-type-section: clamp(1.375rem, 1.8vw, 1.75rem);
+  --citizen-type-workspace: clamp(1.2rem, 1.4vw, 1.45rem);
+  --citizen-type-component: 1.0625rem;
+  --citizen-type-body: 0.96875rem;
+  --citizen-type-support: 0.875rem;
+  --citizen-type-meta: 0.78125rem;
+  --citizen-type-eyebrow: 0.71875rem;
+
+  /* Spacing System (4px–96px) */
+  --citizen-space-1: 4px;
+  --citizen-space-2: 8px;
+  --citizen-space-3: 12px;
+  --citizen-space-4: 16px;
+  --citizen-space-5: 20px;
+  --citizen-space-6: 24px;
+  --citizen-space-8: 32px;
+  --citizen-space-10: 40px;
+  --citizen-space-12: 48px;
+  --citizen-space-16: 64px;
+  --citizen-space-20: 80px;
+  --citizen-space-24: 96px;
+
+  /* Layout Containers */
+  --citizen-max-editorial: 1280px;
+  --citizen-max-standard: 1120px;
+  --citizen-max-form: 820px;
+  --citizen-max-immersive: 1400px;
+  --citizen-max-operational: 1480px;
+  --citizen-max-reading: 720px;
+
+  /* Architectural Border Radii */
+  --citizen-radius-sm: 6px;
+  --citizen-radius-md: 8px;
+  --citizen-radius-lg: 12px;
+  --citizen-radius-xl: 16px;
+  --citizen-radius-message: 18px;
+  --citizen-radius-panel: 18px;
+  --citizen-radius-composer: 24px;
+  --citizen-radius-sheet: 24px;
+
+  /* Restrained Shadows */
+  --citizen-shadow-soft: 0 2px 8px rgba(16, 29, 44, 0.04);
+  --citizen-shadow-overlay: 0 12px 40px rgba(16, 29, 44, 0.12);
+  --citizen-composer-shadow:
+    0 3px 8px rgba(23, 40, 62, 0.035),
+    0 18px 48px rgba(23, 40, 62, 0.075);
+  --citizen-composer-focus-shadow:
+    0 4px 12px rgba(23, 40, 62, 0.05),
+    0 22px 54px rgba(23, 40, 62, 0.11);
+  --citizen-panel-shadow: 0 14px 44px rgba(23, 40, 62, 0.11);
+
+  /* Procedural Motion Tokens */
+  --citizen-motion-instant: 80ms;
+  --citizen-motion-fast: 140ms;
+  --citizen-motion-standard: 220ms;
+  --citizen-motion-deliberate: 360ms;
+  --citizen-motion-editorial: 560ms;
+  --citizen-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --citizen-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --citizen-ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  font-family: var(--citizen-font-body);
+  color: var(--citizen-text-primary);
+  background-color: var(--citizen-canvas);
+}

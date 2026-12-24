@@ -1,0 +1,2 @@
+# Store site favicon directly as a Git blob without Git LFS hydration for standalone deployments.
+favicon.png -filter -diff -merge -text

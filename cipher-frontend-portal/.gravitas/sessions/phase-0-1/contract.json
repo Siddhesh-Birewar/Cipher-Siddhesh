@@ -1,0 +1,51 @@
+{
+  "session_id": "phase-0-1",
+  "mode": "implement",
+  "objective": "CIPHER Phase 0 Repository Baseline and Phase 1 Shared Domain and Data Foundation",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["architecture", "shared-module", "multiple-files"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "acceptance_criteria": [
+    "Gravitas initialised with CIPHER invariants and Phase 0-1 contract",
+    "Graphify initial repository dependency graph generated and verified",
+    "Phase 0 baseline report and regression checklist documented",
+    "Phase 1 shared domain models (core grievance, 8 intelligence models, workflow models) implemented in TypeScript",
+    "Two reproducible synthetic seed scenarios (Online Financial Fraud + out-of-scope Mobile Theft) implemented and labelled synthetic",
+    "Centralised prototype data service implemented with search, filter, detail, intelligence, evidence, workflow actions, and local persistence",
+    "Smallest safe citizen integration point implemented without breaking citizen portal or localStorage",
+    "TypeScript check (tsc --noEmit) and Vite production build pass after final edit",
+    "Graphify graph and Gravitas context updated after Phase 1 implementation"
+  ],
+  "non_goals": [
+    "Do not build the Officer Operations Console UI in Phase 0/1",
+    "Do not build the Intelligence Workspace UI in Phase 0/1",
+    "Do not rebuild or redesign the existing landing page or citizen portal"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/types/",
+    "src/data/",
+    "src/services/",
+    "src/App.tsx",
+    "docs/"
+  ],
+  "verification": "impact"
+}

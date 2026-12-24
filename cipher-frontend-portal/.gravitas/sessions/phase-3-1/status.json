@@ -1,0 +1,34 @@
+{
+  "sessionId": "phase-3-1",
+  "phase": "Phase 3.1 — Intelligence Workspace Refinement Gate",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "status": "VERIFIED",
+  "verdict": "VERDICT: PASS",
+  "stopCondition": "Stop after Phase 3.1 verification; await approval before Phase 4.",
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "refinementsImplemented": [
+    "Displayed ev.evidenceId (e.g., EV-SYN-101, EV-SYN-102) prominently on Evidence Intelligence cards alongside filename, MIME type, size, provenance, preservation status, and analysis status.",
+    "Labelled Duplicate Detection similarity explicitly as Simulated · Uncalibrated: 79% (Not Proof of Duplication) with Auto-Merge Disabled.",
+    "Added sourceDocument, sourceLocation, and isPrototypeRule traceability to every policy clause in seedGrievances.ts and Policy Assistant UI, plus localStorage backfill in cipherDataService.loadInitialState() for existing browser sessions.",
+    "Displayed grievanceId and findingId alongside moduleKey, decision, note, officerName, and timestamp in Recorded Intelligence Reviews.",
+    "Verified new Citizen Portal submissions appear in Officer Queue, show Simulated Intelligence Unavailable without fabricated AI findings, and do not expose restricted intelligence in Citizen Portal."
+  ],
+  "verification": {
+    "typecheck": "npx tsc --noEmit (exit code 0)",
+    "build": "npm run build (exit code 0)",
+    "automatedTests": "21/21 passed (12 Phase 1 + 5 Phase 2 + 4 Phase 3)",
+    "browserSmokeTest": "Verified seeded cases (CIP-2026-SYN-001, 002, 003), new Citizen Portal submission (CIP-2026-00126), review persistence across reload, restricted intelligence isolation, and Reset Demo with 0 console errors",
+    "graphify": "445 nodes, 1256 edges, 8 communities, 0 import cycles"
+  }
+}

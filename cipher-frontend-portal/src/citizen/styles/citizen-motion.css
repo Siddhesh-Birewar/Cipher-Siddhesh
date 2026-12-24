@@ -1,0 +1,149 @@
+/* CIPHER Citizen Portal — Scoped Procedural Motion Primitives */
+
+@keyframes citizenRouteEnter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes citizenDialogBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes citizenDialogPanel {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes citizenMenuReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes citizenPopoverEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes citizenPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes citizenSheetEnter {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes citizenMessageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cipher-citizen .citizen-route-enter {
+  animation: citizenRouteEnter var(--citizen-motion-standard) var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-dialog-backdrop {
+  animation: citizenDialogBackdrop var(--citizen-motion-fast) var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-dialog-panel {
+  animation: citizenDialogPanel var(--citizen-motion-standard) var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-menu-reveal {
+  animation: citizenMenuReveal var(--citizen-motion-fast) var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-popover-enter {
+  animation: citizenPopoverEnter 160ms var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-panel-enter {
+  animation: citizenPanelEnter 240ms var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-sheet-enter {
+  animation: citizenSheetEnter 260ms var(--citizen-ease-out) both;
+}
+
+.cipher-citizen .citizen-message-enter {
+  animation: citizenMessageEnter 180ms var(--citizen-ease-out) both;
+}
+
+@keyframes citizenSurfaceSettle {
+  from {
+    opacity: 0.96;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cipher-citizen .citizen-surface-settle {
+  animation: citizenSurfaceSettle var(--citizen-motion-deliberate) var(--citizen-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cipher-citizen .citizen-route-enter,
+  .cipher-citizen .citizen-dialog-backdrop,
+  .cipher-citizen .citizen-dialog-panel,
+  .cipher-citizen .citizen-menu-reveal,
+  .cipher-citizen .citizen-popover-enter,
+  .cipher-citizen .citizen-panel-enter,
+  .cipher-citizen .citizen-sheet-enter,
+  .cipher-citizen .citizen-message-enter,
+  .cipher-citizen .citizen-surface-settle {
+    animation: none !important;
+    transform: none !important;
+  }
+}

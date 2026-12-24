@@ -1,0 +1,48 @@
+{
+  "session_id": "phase-4",
+  "mode": "implement",
+  "objective": "CIPHER Phase 4 — End-to-End Workflow Integration & Demonstration Readiness",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["architecture", "shared-module", "end-to-end", "visibility-boundaries"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "acceptance_criteria": [
+    "Complete shared citizen-to-officer lifecycle on one underlying GrievanceRecord with bidirectional sync",
+    "Typed CommunicationVisibility (CITIZEN_VISIBLE vs OFFICER_ONLY) enforced in cipherDataService so citizen tracking never sees officer-only notes or restricted intelligence",
+    "Idempotent simulated notification workflow (PORTAL_SIMULATED / SMS_SIMULATED) tied to workflow events and clearly labelled simulated",
+    "Citizen/Officer presentation boundaries verified (Citizen sees only own grievances; Officer sees Demo Mode queue, detail, and Intelligence Workspace)",
+    "All 3 demonstration scenarios (CIP-2026-SYN-001 financial fraud, CIP-2026-SYN-002 mobile theft abstention, fresh citizen submission) verified end-to-end in browser",
+    "Phase 1, 2, 3, and 4 automated tests, tsc --noEmit, npm run build, Graphify, and Gravitas pass"
+  ],
+  "non_goals": [
+    "Do not connect production backend, database, live ML, OPA, banking, or police APIs",
+    "Do not claim real SMS/WhatsApp/email delivery or production RBAC",
+    "Do not commit, push, merge, or modify GitHub branches"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/types/",
+    "src/data/",
+    "src/services/",
+    "src/components/officer/",
+    "src/App.tsx"
+  ],
+  "verification": "impact"
+}

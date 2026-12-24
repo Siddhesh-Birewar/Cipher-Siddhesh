@@ -1,0 +1,2 @@
+# Store landing images directly as Git blobs so Vercel builds without Git LFS.
+*.webp -filter -diff -merge -text

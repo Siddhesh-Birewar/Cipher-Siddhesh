@@ -1,0 +1,53 @@
+{
+  "session_id": "phase-2",
+  "mode": "implement",
+  "objective": "CIPHER Phase 2 — Officer Operations Console",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["architecture", "shared-module", "multiple-files", "ui-shell"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "acceptance_criteria": [
+    "Distinct Officer Operations Console shell (#/officer) with Demo Mode disclosure and separate navigation (Overview, Grievance Queue, Review Required, Activity Log)",
+    "Operations dashboard metrics computed dynamically from cipherDataService records",
+    "Grievance queue with search, filters (status, category, priority, assigned officer, human review, origin), and sorting (newest, oldest, priority, last updated)",
+    "Grievance detail workspace covering Overview, Citizen Information, Classification (with abstention/out-of-scope), Financial Info (reported loss vs verified recovery), Evidence Overview, and Workflow History",
+    "Auditable officer actions using cipherDataService.recordWorkflowAction() obeying ALLOWED_STATUS_TRANSITIONS and non-empty note validation",
+    "Shared citizen/officer data: citizen submission appears in officer queue and officer updates reflect in citizen tracking view",
+    "TypeScript check (tsc --noEmit), production build, automated service tests, and Graphify/Gravitas updates pass"
+  ],
+  "non_goals": [
+    "Do not build the Phase 3 Intelligence Workspace",
+    "Do not rebuild or redesign the existing landing page or citizen portal",
+    "Do not implement production authentication, backend API, or autonomous closure/rejection/merging",
+    "Do not commit, push, merge, or modify GitHub branches"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/types/",
+    "src/data/",
+    "src/services/",
+    "src/components/officer/",
+    "src/landing/LandingPage.tsx",
+    "src/landing/LandingNav.tsx",
+    "src/landing/LandingFooter.tsx",
+    "src/App.tsx"
+  ],
+  "verification": "impact"
+}

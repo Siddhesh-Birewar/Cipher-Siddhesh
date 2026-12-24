@@ -1,0 +1,47 @@
+{
+  "session_id": "phase-3",
+  "mode": "implement",
+  "objective": "CIPHER Phase 3 — Intelligence Workspace",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["architecture", "shared-module", "multiple-files", "intelligence-workspace"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "acceptance_criteria": [
+    "Intelligence Workspace opens from selected grievance in OfficerDetailView and loads record + ConsolidatedIntelligenceReport from cipherDataService",
+    "All 9 modules implemented: Intake Intelligence, Crime Classification, Duplicate Detection, Incident Grouping, Case Memory, Policy Assistant, Evidence Intelligence, Consolidated Report, Officer Review",
+    "5-tier Provenance Model (Citizen-provided, AI-generated, Historical/contextual, Officer-confirmed, Verified evidence/fact) displayed consistently across all modules",
+    "CIP-2026-SYN-001 demonstrates full financial fraud intelligence, CIP-2026-SYN-003 shows candidate duplicate/grouping without auto-merge, CIP-2026-SYN-002 preserves out-of-scope abstention & human review",
+    "Missing intelligence (e.g., new Citizen Portal submissions) handled gracefully without fabricated findings",
+    "Officer Review supports Accept (as officer-reviewed), Reject (with mandatory reason), Defer, and Add Note, persisted with audit events via cipherDataService",
+    "TypeScript check, production build, automated tests, browser QA, Graphify, and Gravitas pass"
+  ],
+  "non_goals": [
+    "Do not start Phase 4 or add production backend/ML/OPA/banking/CCTNS/CEIR integrations",
+    "Do not rebuild landing page, citizen portal, or Officer Operations Console",
+    "Do not commit, push, merge, or modify GitHub branches"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/types/",
+    "src/services/",
+    "src/components/officer/"
+  ],
+  "verification": "impact"
+}

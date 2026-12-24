@@ -1,0 +1,4 @@
+/* CIPHER — Citizen Architectural Canvas */
+/* Core tonal, lattice mask, and perimeter depth rules now live in global src/index.css
+   so Landing, Citizen Portal, Admin Portal, and Developer Observatory share the exact
+   same architectural canvas without duplication. */

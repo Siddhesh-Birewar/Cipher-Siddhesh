@@ -1,0 +1,46 @@
+/* CIPHER design.md token overrides for vendored affectUI clean components */
+.ui-tcc,
+.ui-dic,
+.ui-tlc,
+.ui-cbc,
+.ui-fmc {
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-sans);
+}
+
+.ui-dic__card,
+.ui-tcc,
+.ui-fmc,
+.ui-cbc,
+.ui-tlc {
+  border-color: #E8E4DC !important;
+  color: #17283E !important;
+}
+
+.ui-dic__btn--primary {
+  background: #17283E !important;
+  color: #FFFFFF !important;
+  border-color: #17283E !important;
+}
+
+.ui-dic__btn--primary:hover:not(:disabled) {
+  background: #1F3552 !important;
+}
+
+.ui-dic__btn:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tcc *,
+  .ui-dic *,
+  .ui-tlc *,
+  .ui-cbc *,
+  .ui-fmc * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

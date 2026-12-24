@@ -1,0 +1,140 @@
+/* CIPHER Citizen Portal — Scoped Base Typography, Gutters & Script Rules */
+
+.cipher-citizen .citizen-gutter {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 640px) {
+  .cipher-citizen .citizen-gutter {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cipher-citizen .citizen-gutter {
+    padding-inline: 36px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .cipher-citizen .citizen-gutter {
+    padding-inline: 52px;
+  }
+}
+
+.cipher-citizen .citizen-display {
+  font-family: var(--citizen-font-display);
+  font-size: var(--citizen-type-display);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.024em;
+  color: var(--citizen-navy);
+}
+
+.cipher-citizen .citizen-page-title {
+  font-family: var(--citizen-font-display);
+  font-size: var(--citizen-type-page);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--citizen-navy);
+}
+
+.cipher-citizen .citizen-section-title {
+  font-family: var(--citizen-font-display);
+  font-size: var(--citizen-type-section);
+  line-height: 1.24;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--citizen-navy);
+}
+
+.cipher-citizen .citizen-workspace-title {
+  font-family: var(--citizen-font-display);
+  font-size: var(--citizen-type-workspace);
+  line-height: 1.28;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  color: var(--citizen-navy);
+}
+
+.cipher-citizen .citizen-eyebrow {
+  font-family: var(--citizen-font-mono);
+  font-size: var(--citizen-type-eyebrow);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--citizen-brass-text);
+}
+
+.cipher-citizen .cipher-citizen-canvas {
+  background-color: var(--citizen-canvas);
+  background-image: var(--citizen-canvas-lighting);
+}
+
+.cipher-citizen .citizen-reading-measure {
+  max-width: var(--citizen-max-reading);
+}
+
+/* Devanagari typography safeguard: avoid cramped leading or forced uppercase tracking */
+:lang(hi) .cipher-citizen .citizen-display,
+:lang(mr) .cipher-citizen .citizen-display,
+:lang(hi) .cipher-citizen .citizen-page-title,
+:lang(mr) .cipher-citizen .citizen-page-title,
+:lang(hi) .cipher-citizen .citizen-section-title,
+:lang(mr) .cipher-citizen .citizen-section-title,
+.cipher-citizen .devanagari-safe {
+  letter-spacing: 0 !important;
+  line-height: 1.65;
+}
+
+:lang(hi) .cipher-citizen .citizen-display,
+:lang(mr) .cipher-citizen .citizen-display,
+:lang(hi) .cipher-citizen .citizen-page-title,
+:lang(mr) .cipher-citizen .citizen-page-title {
+  line-height: 1.32;
+}
+
+:lang(hi) .cipher-citizen .citizen-eyebrow,
+:lang(mr) .cipher-citizen .citizen-eyebrow {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.cipher-citizen :focus-visible {
+  outline: 2px solid var(--citizen-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Composer textarea uses unified <form>:focus-within outer ring instead of nested box outline */
+.cipher-citizen .citizen-composer-input:focus,
+.cipher-citizen .citizen-composer-input:focus-visible {
+  outline: none;
+}
+
+/* Restrained warm stone scrollbars strictly scoped to the Citizen workspace */
+.cipher-citizen * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 133, 123, 0.42) transparent;
+}
+
+.cipher-citizen *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.cipher-citizen *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cipher-citizen *::-webkit-scrollbar-thumb {
+  background-color: rgba(138, 133, 123, 0.36);
+  border-radius: 9999px;
+}
+
+.cipher-citizen *::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 40, 62, 0.48);
+}

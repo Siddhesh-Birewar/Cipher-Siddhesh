@@ -1,0 +1,48 @@
+{
+  "session_id": "officer-redesign",
+  "mode": "implement",
+  "objective": "CIPHER — Officer Demo UI Redesign & Intelligence Command Centre",
+  "branch": "feature/cipher-prototype-officer-intelligence",
+  "policy": {
+    "planning": "deep",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["ui-redesign", "command-centre", "3-col-workspace", "shared-service"]
+  },
+  "invariants": [
+    "Existing landing page must not be rebuilt.",
+    "Existing citizen portal must not be rebuilt.",
+    "CIPHER is an AI-assisted grievance intelligence and workflow platform.",
+    "Officers retain authority over consequential decisions.",
+    "AI recommendations must be distinguishable from verified facts.",
+    "Historical cases are evidence/context, not legal policy authority.",
+    "Sensitive cases require appropriate restricted handling.",
+    "No autonomous case rejection, closure, incident merging or legal determination.",
+    "Unsupported categories must remain eligible for human review.",
+    "Prototype simulations must never be presented as live integrations."
+  ],
+  "acceptance_criteria": [
+    "Collapsible left sidebar + top header Command Centre shell with 7 working navigation views",
+    "Command Overview with dynamic KPIs (Total, Pending Review, Unassigned, High Priority, SLA At Risk), Priority Attention, Operational Intelligence charts/distributions, and Recent Activity",
+    "Operational Grievance Queue table with search, category/status/priority/department/date filters, sorting, and AI vs human-confirmed category badges",
+    "3-column coordinated Intelligence Workspace (Left summary/narrative/evidence/provenance, Centre 9 intelligence modules, Right Officer Review controls with confirm/correct category, request info, assign desk/officer, specialist review, audit notes)",
+    "Working Assignments, SLA & Escalations, Notifications (clearly labelled simulated), and Audit & Activity screens",
+    "Secondary mobile-theft scenario (CIP-2026-SYN-002) preserves abstention, General Grievances routing, and human review",
+    "All interactive controls work, zero inert buttons, shared citizen/officer sync intact, tsc/build/tests/browser QA/Graphify/Gravitas pass"
+  ],
+  "non_goals": [
+    "Do not rebuild landing page or citizen portal",
+    "Do not add real backend, database, live ML, or real SMS/WhatsApp delivery",
+    "Do not commit, push, merge, or modify GitHub branches"
+  ],
+  "allowed_write_scope": [
+    ".gravitas/",
+    "graphify-out/",
+    "src/types/",
+    "src/data/",
+    "src/services/",
+    "src/components/officer/"
+  ],
+  "verification": "impact"
+}
